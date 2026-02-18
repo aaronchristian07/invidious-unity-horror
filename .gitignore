@@ -1,4 +1,10 @@
-/*
-!.Scripts
-!.README.md
+*
+!*/
+
+!/Assets/
+!/Assets/src/
+!/Assets/src/Scripts/
+!/Assets/src/Scripts/**
+
+!/README.md
 !.gitignore
