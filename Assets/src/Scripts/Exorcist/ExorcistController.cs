@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 public class ExorcistController : MonoBehaviour
 {
-    [SerializeField] public float BASE_SPEED, JUMP_POWER, SPRINT_MULTIPLIER, ACCELERATION;
+    [SerializeField] public float BASE_SPEED, JUMP_POWER, SPRINT_MULTIPLIER, ACCELERATION, CROUCH_MULTIPLIER;
     private CharacterController charController;
     private Camera cam;
 
@@ -12,7 +12,7 @@ public class ExorcistController : MonoBehaviour
 
     private float y_velocity;
     private float currentSpeed;
-    private bool isSprinting = false;
+    private bool isSprinting, isCrouching;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -47,6 +47,10 @@ public class ExorcistController : MonoBehaviour
         if (isSprinting)
         {
             targetSpeed = BASE_SPEED * SPRINT_MULTIPLIER;
+        }
+        if (isCrouching)
+        {
+            targetSpeed = BASE_SPEED * CROUCH_MULTIPLIER;
         }
         currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, ACCELERATION * Time.deltaTime);
 
@@ -98,6 +102,11 @@ public class ExorcistController : MonoBehaviour
 
     public void Sprint(InputAction.CallbackContext ctx)
     {
-        isSprinting = (ctx.started || ctx.performed) && charController.isGrounded;
+        isSprinting = (ctx.started || ctx.performed) && charController.isGrounded && !isCrouching;
+    }
+
+    public void Crouch(InputAction.CallbackContext ctx)
+    {
+        isCrouching = (ctx.started || ctx.performed) && !isSprinting;
     }
 }
