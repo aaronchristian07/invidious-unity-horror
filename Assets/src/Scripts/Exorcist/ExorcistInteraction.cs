@@ -38,7 +38,7 @@ public class ExorcistInteraction : MonoBehaviour
     //    }
     //}
 
-    public void Pickup(InputAction.CallbackContext ctx)
+    public void PickupItem(InputAction.CallbackContext ctx)
     {
         if (ctx.started)
             Debug.Log("triggered");
@@ -61,6 +61,19 @@ public class ExorcistInteraction : MonoBehaviour
                 }
             }
         }
+    public void ThrowItem(InputAction.CallbackContext ctx)
+    {
+        if (ctx.started)
+        {
+            Item item = inventory.GetHeldItem();
+            inventory.RemoveHeldItem();
+            if (item != null)
+            {
+                item.OnThrown();
+            }
+        }
     }
+
+    
 
 }

@@ -7,7 +7,11 @@ public class Item : MonoBehaviour
         transform.SetParent(HandHoldItem);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
-        Debug.Log("picked up");
+    }
+
+    public void OnThrown()
+    {
+        transform.SetParent(null);
     }
 
 }

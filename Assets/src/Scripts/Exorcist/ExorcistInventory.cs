@@ -3,12 +3,12 @@ using UnityEngine;
 
 public class ExorcistInventory : MonoBehaviour
 {
-    List<Item> inventory;
+    List<Item> inventory = new List<Item> { null, null, null };
 
-    private void Awake()
-    {
-        inventory = new List<Item> { null, null, null };
-    }
+    //private void Awake()
+    //{
+    //    inventory = new List<Item> { null, null, null };
+    //}
 
     public bool HoldItem(Item item)
     {
@@ -20,7 +20,19 @@ public class ExorcistInventory : MonoBehaviour
 
         return false;
     }
-    
+
+    public void RemoveHeldItem()
+    {
+        if (inventory[0] != null)
+        {
+            inventory[0] = null;
+        }
+    }
+
+    public Item GetHeldItem()
+    {
+        return inventory[0];
+    }
 
     //public void keep(GameObject item)
     //{
