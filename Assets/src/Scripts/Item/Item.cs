@@ -14,4 +14,13 @@ public class Item : MonoBehaviour
         transform.SetParent(null);
     }
 
+    public void OnKeptInInventory()
+    {
+        gameObject.SetActive(false);
+    }
+
+    public void OnTakenFromInventory()
+    {
+        gameObject.SetActive(true);
+    }
 }
