@@ -7,6 +7,7 @@ public class ExorcistInteraction : MonoBehaviour
     [SerializeField] float PICKUP_RANGE, RAY_RADIUS;
     [SerializeField] Transform HandHoldItem;
 
+    Exorcist exorcist;
     ExorcistInventory inventory;
     Camera cam;
     RaycastHit hit;
@@ -14,6 +15,7 @@ public class ExorcistInteraction : MonoBehaviour
     private void Start()
     {
         //currentItem = null;
+        exorcist = GetComponent<Exorcist>();
         cam = Camera.main;
         inventory = GetComponent<ExorcistInventory>();
     }
@@ -55,6 +57,8 @@ public class ExorcistInteraction : MonoBehaviour
                     if (success)
                     {
                         item.OnPickedUp(HandHoldItem);
+                        exorcist.SetHoldingItem(true);
+                        exorcist.SetSprinting(false);
                     }
                     
                     Debug.Log("actual detection");
@@ -70,6 +74,7 @@ public class ExorcistInteraction : MonoBehaviour
             if (item != null)
             {
                 item.OnThrown();
+                exorcist.SetHoldingItem(false);
             }
         }
     }

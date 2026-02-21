@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 public class ExorcistController : MonoBehaviour
 {
     [SerializeField] public float BASE_SPEED, JUMP_POWER, SPRINT_MULTIPLIER, ACCELERATION, CROUCH_MULTIPLIER;
+    private Exorcist exorcist;
     private CharacterController charController;
     private Camera cam;
 
@@ -12,13 +13,13 @@ public class ExorcistController : MonoBehaviour
 
     private float y_velocity;
     private float currentSpeed;
-    private bool isSprinting, isCrouching;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         charController = gameObject.GetComponent<CharacterController>();
         cam = Camera.main;
+        exorcist = GetComponent<Exorcist>();
     }
 
     // Update is called once per frame
@@ -44,11 +45,11 @@ public class ExorcistController : MonoBehaviour
 
         // calculate speed
         float targetSpeed = BASE_SPEED;
-        if (isSprinting)
+        if (exorcist.IsSprinting)
         {
             targetSpeed = BASE_SPEED * SPRINT_MULTIPLIER;
         }
-        if (isCrouching)
+        if (exorcist.IsCrouching)
         {
             targetSpeed = BASE_SPEED * CROUCH_MULTIPLIER;
         }
@@ -59,6 +60,7 @@ public class ExorcistController : MonoBehaviour
         velocity = horizontalVelocity;
         velocity.y = y_velocity;
         charController.Move(velocity * Time.deltaTime);
+        //Debug.Log("moving " + velocity * Time.deltaTime);
     }
 
     void ApplyGravity()
@@ -102,11 +104,20 @@ public class ExorcistController : MonoBehaviour
 
     public void Sprint(InputAction.CallbackContext ctx)
     {
-        isSprinting = (ctx.started || ctx.performed) && charController.isGrounded && !isCrouching;
+        if (exorcist.IsHoldingItem) return;
+
+        exorcist.SetSprinting(
+            (ctx.started || ctx.performed) &&
+            charController.isGrounded &&
+            !exorcist.IsCrouching
+        );
     }
 
     public void Crouch(InputAction.CallbackContext ctx)
     {
-        isCrouching = (ctx.started || ctx.performed) && !isSprinting;
+        exorcist.SetCrouching(
+            (ctx.started || ctx.performed)
+            && !exorcist.IsSprinting
+        );
     }
 }
