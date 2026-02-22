@@ -1,3 +1,4 @@
+using Unity.Entities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,6 +8,8 @@ public class ExorcistController : MonoBehaviour
     private Exorcist exorcist;
     private CharacterController charController;
     private Camera cam;
+    private Entity entity;
+    private EntityManager entityManager;
 
     private Vector2 inputDirection;
     private Vector3 moveDirection, horizontalVelocity, velocity;
@@ -19,7 +22,10 @@ public class ExorcistController : MonoBehaviour
     {
         charController = gameObject.GetComponent<CharacterController>();
         cam = Camera.main;
-        exorcist = GetComponent<Exorcist>();
+        //exorcist = GetComponent<ExorcistComponent>();
+        entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+        entity = entityManager.CreateEntity(typeof(Exorcist));
+        exorcist = entityManager.GetComponentData<Exorcist>(entity);
     }
 
     // Update is called once per frame
@@ -60,7 +66,6 @@ public class ExorcistController : MonoBehaviour
         velocity = horizontalVelocity;
         velocity.y = y_velocity;
         charController.Move(velocity * Time.deltaTime);
-        //Debug.Log("moving " + velocity * Time.deltaTime);
     }
 
     void ApplyGravity()
@@ -106,18 +111,22 @@ public class ExorcistController : MonoBehaviour
     {
         if (exorcist.IsHoldingItem) return;
 
-        exorcist.SetSprinting(
+        //exorcist.SetSprinting(
+        exorcist.IsSprinting = (
             (ctx.started || ctx.performed) &&
             charController.isGrounded &&
             !exorcist.IsCrouching
         );
+        entityManager.SetComponentData(entity, exorcist);
     }
 
     public void Crouch(InputAction.CallbackContext ctx)
     {
-        exorcist.SetCrouching(
+        //exorcist.SetCrouching(
+        exorcist.IsCrouching = (
             (ctx.started || ctx.performed)
             && !exorcist.IsSprinting
         );
+        entityManager.SetComponentData(entity, exorcist);
     }
 }

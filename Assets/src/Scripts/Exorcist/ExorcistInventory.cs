@@ -72,8 +72,6 @@ public class ExorcistInventory : MonoBehaviour
 
             heldItem.OnKeptInInventory();
         }
-
-        //inventory.StoreHeldItem(slotIndex);
     }
 
 }

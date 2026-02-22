@@ -1,3 +1,4 @@
+using Unity.Entities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,6 +9,8 @@ public class ExorcistInteraction : MonoBehaviour
     [SerializeField] Transform HandHoldItem;
 
     Exorcist exorcist;
+    Entity entity;
+    EntityManager entityManager;
     ExorcistInventory inventory;
     Camera cam;
     RaycastHit hit;
@@ -15,30 +18,13 @@ public class ExorcistInteraction : MonoBehaviour
     private void Start()
     {
         //currentItem = null;
-        exorcist = GetComponent<Exorcist>();
+        //exorcist = GetComponent<ExorcistComponent>();
+        entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+        entity = entityManager.CreateEntity(typeof(Exorcist));
+        exorcist = entityManager.GetComponentData<Exorcist>(entity);
         cam = Camera.main;
         inventory = GetComponent<ExorcistInventory>();
     }
-
-    //private void OnTriggerEnter(Collider other)
-    //{
-    //    Debug.Log("found item");
-    //    Item item = other.GetComponent<Item>();
-    //    if (item != null)
-    //    {
-    //        currentItem = item;
-    //    }
-    //}
-
-    //private void OnTriggerExit(Collider other)
-    //{
-    //    Debug.Log("left item");
-    //    Item item = other.GetComponent<Item>();
-    //    if (item != null && item == currentItem)
-    //    {
-    //        currentItem = null;
-    //    }
-    //}
 
     public void PickupItem(InputAction.CallbackContext ctx)
     {
@@ -57,9 +43,12 @@ public class ExorcistInteraction : MonoBehaviour
                     if (success)
                     {
                         item.OnPickedUp(HandHoldItem);
-                        exorcist.SetHoldingItem(true);
-                        exorcist.SetSprinting(false);
-                    }
+                        //exorcist.SetHoldingItem(true);
+                        //exorcist.SetSprinting(false);
+                        exorcist.IsHoldingItem = true;
+                        exorcist.IsSprinting = false;
+                        entityManager.SetComponentData(entity, exorcist);
+                }
                     
                     Debug.Log("actual detection");
                 }
@@ -74,7 +63,9 @@ public class ExorcistInteraction : MonoBehaviour
             if (item != null)
             {
                 item.OnThrown();
-                exorcist.SetHoldingItem(false);
+                //exorcist.SetHoldingItem(false);
+                exorcist.IsHoldingItem = false;
+                entityManager.SetComponentData(entity, exorcist);
             }
         }
     }
