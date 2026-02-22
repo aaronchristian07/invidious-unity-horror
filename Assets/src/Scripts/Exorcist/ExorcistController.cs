@@ -1,4 +1,5 @@
 using Unity.Entities;
+using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,21 +18,36 @@ public class ExorcistController : MonoBehaviour
     private float y_velocity;
     private float currentSpeed;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private bool isCrouching;
+    private bool isSprinting;
+    private LocalTransform localTransform;
+
     void Start()
     {
         charController = gameObject.GetComponent<CharacterController>();
         cam = Camera.main;
-        //exorcist = GetComponent<ExorcistComponent>();
-        entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-        entity = entityManager.CreateEntity(typeof(Exorcist));
+        var world = World.DefaultGameObjectInjectionWorld;
+        var system = world.GetExistingSystemManaged<ExorcistEntitySystem>();
+        entityManager = world.EntityManager;
+        entity = system.ExorcistEntity;
         exorcist = entityManager.GetComponentData<Exorcist>(entity);
+        localTransform = entityManager.GetComponentData<LocalTransform>(entity);
     }
 
-    // Update is called once per frame
     void Update()
     {
+        UpdateData();
+        entityManager.SetComponentData(entity, exorcist);
+        entityManager.SetComponentData(entity, localTransform);
         MoveCharacter();
+        
+    }
+
+    private void UpdateData()
+    {
+        exorcist.IsCrouching = isCrouching;
+        exorcist.IsSprinting = isSprinting;
+        localTransform.Position = transform.position;
     }
 
     void MoveCharacter()
@@ -45,17 +61,17 @@ public class ExorcistController : MonoBehaviour
         rightDirection.Normalize();
 
         moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
-
+        
         ApplyGravity();
         RotateCharacter(fwdDirection);
 
         // calculate speed
         float targetSpeed = BASE_SPEED;
-        if (exorcist.IsSprinting)
+        if (isSprinting)
         {
             targetSpeed = BASE_SPEED * SPRINT_MULTIPLIER;
         }
-        if (exorcist.IsCrouching)
+        if (isCrouching)
         {
             targetSpeed = BASE_SPEED * CROUCH_MULTIPLIER;
         }
@@ -111,22 +127,18 @@ public class ExorcistController : MonoBehaviour
     {
         if (exorcist.IsHoldingItem) return;
 
-        //exorcist.SetSprinting(
-        exorcist.IsSprinting = (
+        isSprinting = (
             (ctx.started || ctx.performed) &&
             charController.isGrounded &&
-            !exorcist.IsCrouching
+            !isCrouching
         );
-        entityManager.SetComponentData(entity, exorcist);
     }
 
     public void Crouch(InputAction.CallbackContext ctx)
     {
-        //exorcist.SetCrouching(
-        exorcist.IsCrouching = (
+        isCrouching = (
             (ctx.started || ctx.performed)
-            && !exorcist.IsSprinting
+            && !isSprinting
         );
-        entityManager.SetComponentData(entity, exorcist);
     }
 }

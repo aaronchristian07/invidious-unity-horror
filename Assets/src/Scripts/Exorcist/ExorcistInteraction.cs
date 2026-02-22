@@ -17,8 +17,6 @@ public class ExorcistInteraction : MonoBehaviour
 
     private void Start()
     {
-        //currentItem = null;
-        //exorcist = GetComponent<ExorcistComponent>();
         entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
         entity = entityManager.CreateEntity(typeof(Exorcist));
         exorcist = entityManager.GetComponentData<Exorcist>(entity);
@@ -38,13 +36,10 @@ public class ExorcistInteraction : MonoBehaviour
                 Debug.Log("item " + item);
                 if (item != null)
                 {
-                    //currentItem = item;
                     bool success = inventory.HoldItem(item);
                     if (success)
                     {
                         item.OnPickedUp(HandHoldItem);
-                        //exorcist.SetHoldingItem(true);
-                        //exorcist.SetSprinting(false);
                         exorcist.IsHoldingItem = true;
                         exorcist.IsSprinting = false;
                         entityManager.SetComponentData(entity, exorcist);
@@ -69,7 +64,4 @@ public class ExorcistInteraction : MonoBehaviour
             }
         }
     }
-
-    
-
 }
