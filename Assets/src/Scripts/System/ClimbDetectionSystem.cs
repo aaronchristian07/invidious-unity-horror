@@ -9,15 +9,15 @@ public partial struct ClimbDetectionSystem : ISystem
         foreach (var (climber, climberTransform)
             in SystemAPI.Query<RefRW<Climber>, RefRO<LocalTransform>>())
         {
-            //Debug.Log("climber: " + climber + " -- tsfrm: " + climberTransform);
             bool nearLadder = false;
 
             foreach (var (climbable, climbableTransform)
                 in SystemAPI.Query<RefRO<Climbable>, RefRO<LocalTransform>>())
             {
-                Debug.Log("acual eight " + climbable.ValueRO.height);
                 Vector3 cbbTf = climbableTransform.ValueRO.Position;
                 Vector3 cbrTf = climberTransform.ValueRO.Position;
+
+                // if character y position is within the y range of the climbable's height
                 if (cbbTf.y <= cbrTf.y &&
                     cbrTf.y <= (cbbTf.y + climbable.ValueRO.height)
                     && GetHorizontalDistance(cbbTf, cbrTf) < 0.8f)
@@ -27,7 +27,7 @@ public partial struct ClimbDetectionSystem : ISystem
                 }
             }
 
-            climber.ValueRW.canClimb = nearLadder;
+            climber.ValueRW.isClimbing = nearLadder;
         }
     }
 

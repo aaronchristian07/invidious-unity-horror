@@ -2,5 +2,5 @@
 
 public struct Climber : IComponentData
 {
-	public bool canClimb;
+	public bool isClimbing;
 }

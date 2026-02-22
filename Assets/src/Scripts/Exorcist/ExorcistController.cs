@@ -18,17 +18,32 @@ public class ExorcistController : MonoBehaviour
     private Vector3 moveDirection, velocity;
     private float y_velocity, currentSpeed;
 
-    private bool isCrouching, isSprinting;
+    private bool isCrouching, isSprinting, isSwimming;
     private LocalTransform localTransform;
 
     void Start()
     {
+
         charController = gameObject.GetComponent<CharacterController>();
         cam = Camera.main;
+
         var world = World.DefaultGameObjectInjectionWorld;
-        var system = world.GetExistingSystemManaged<ExorcistEntitySystem>();
+        
         entityManager = world.EntityManager;
-        entity = system.ExorcistEntity;
+        entity = entityManager.CreateEntity(
+            typeof(Exorcist),
+            typeof(Climber),
+            typeof(LocalTransform)
+        );
+        entityManager.SetComponentData(entity, new Exorcist
+        {
+            IsCrouching = false,
+            IsSprinting = false,
+            IsHoldingItem = false,
+            IsSwimming = false
+        });
+        entityManager.SetComponentData(entity, new Climber { isClimbing = false });
+
         exorcist = entityManager.GetComponentData<Exorcist>(entity);
         climber = entityManager.GetComponentData<Climber>(entity);
         localTransform = entityManager.GetComponentData<LocalTransform>(entity);
@@ -49,11 +64,13 @@ public class ExorcistController : MonoBehaviour
     {
         exorcist.IsCrouching = isCrouching;
         exorcist.IsSprinting = isSprinting;
+        exorcist.IsSwimming = isSwimming;
         localTransform.Position = transform.position;
     }
 
     private void ReadData()
     {
+        exorcist = entityManager.GetComponentData<Exorcist>(entity);
         climber = entityManager.GetComponentData<Climber>(entity);
     }
 
@@ -68,8 +85,15 @@ public class ExorcistController : MonoBehaviour
         rightDirection.Normalize();
 
         RotateCharacter(fwdDirection);
+        Debug.Log("update " + exorcist.IsSwimming);
 
-        if (climber.canClimb == false)
+
+
+        if (exorcist.IsSwimming)
+        {
+            Debug.Log("swiimming " + exorcist.IsSwimming);
+        }
+        else if (!climber.isClimbing)
         {
             ApplyGravity();
 
@@ -89,7 +113,7 @@ public class ExorcistController : MonoBehaviour
             moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
             velocity = moveDirection * currentSpeed;
         }
-        else
+        else if (climber.isClimbing)
         {
             if (inputDirection.y != 0)
             {
@@ -160,7 +184,7 @@ public class ExorcistController : MonoBehaviour
         }
     }
 
-    public void Sprint(InputAction.CallbackContext ctx)
+    private void Sprint(InputAction.CallbackContext ctx)
     {
         if (exorcist.IsHoldingItem) return;
 
@@ -171,11 +195,16 @@ public class ExorcistController : MonoBehaviour
         );
     }
 
-    public void Crouch(InputAction.CallbackContext ctx)
+    private void Crouch(InputAction.CallbackContext ctx)
     {
         isCrouching = (
             (ctx.started || ctx.performed)
             && !isSprinting
         );
+    }
+
+    public void SetSwimming(bool value)
+    {
+        isSwimming = value;
     }
 }
