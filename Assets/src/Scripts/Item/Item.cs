@@ -3,12 +3,12 @@ using UnityEngine;
 public class Item : MonoBehaviour
 {
     Rigidbody rb;
-    BoxCollider collider;
+    BoxCollider _collider;
 
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
-        collider = GetComponent<BoxCollider>();
+        _collider = GetComponent<BoxCollider>();
     }
 
     public void OnPickedUp(Transform HandHoldItem)
@@ -19,7 +19,7 @@ public class Item : MonoBehaviour
 
         rb.isKinematic = true;
         rb.useGravity = false;
-        collider.enabled = false;
+        _collider.enabled = false;
     }
 
     public void OnThrown()
@@ -27,7 +27,7 @@ public class Item : MonoBehaviour
         transform.SetParent(null);
         rb.isKinematic = false;
         rb.useGravity = true;
-        collider.enabled = true;
+        _collider.enabled = true;
     }
 
     public void OnKeptInInventory()

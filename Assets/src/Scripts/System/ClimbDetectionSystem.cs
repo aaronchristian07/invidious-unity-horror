@@ -15,11 +15,12 @@ public partial struct ClimbDetectionSystem : ISystem
             foreach (var (climbable, climbableTransform)
                 in SystemAPI.Query<RefRO<Climbable>, RefRO<LocalTransform>>())
             {
-                float distance = Vector3.Distance(climbableTransform.ValueRO.Position, climberTransform.ValueRO.Position);
-                //Debug.Log("climbable: " + climbableTransform.ValueRO.Position);
-                //Debug.Log("climber: " + climberTransform.ValueRO.Position);
-                //Debug.Log("distance " + distance);
-                if (distance < 1f)
+                Debug.Log("acual eight " + climbable.ValueRO.height);
+                Vector3 cbbTf = climbableTransform.ValueRO.Position;
+                Vector3 cbrTf = climberTransform.ValueRO.Position;
+                if (cbbTf.y <= cbrTf.y &&
+                    cbrTf.y <= (cbbTf.y + climbable.ValueRO.height)
+                    && GetHorizontalDistance(cbbTf, cbrTf) < 0.8f)
                 {
                     nearLadder = true;
                     break;
@@ -27,7 +28,15 @@ public partial struct ClimbDetectionSystem : ISystem
             }
 
             climber.ValueRW.canClimb = nearLadder;
-            Debug.Log("near ladder " + nearLadder);
         }
+    }
+
+    private float GetHorizontalDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0;
+        b.y = 0;
+        float distance = Vector3.Distance(a, b);
+
+        return distance;
     }
 }

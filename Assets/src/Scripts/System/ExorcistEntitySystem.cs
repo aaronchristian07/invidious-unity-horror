@@ -22,8 +22,7 @@ public partial class ExorcistEntitySystem : SystemBase
         });
         entityManager.SetComponentData(ExorcistEntity, new Climber { canClimb = false });
     }
-
-        
+    
     protected override void OnUpdate()
     {
 

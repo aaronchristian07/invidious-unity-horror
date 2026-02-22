@@ -5,21 +5,20 @@ using UnityEngine.InputSystem;
 
 public class ExorcistController : MonoBehaviour
 {
-    [SerializeField] public float BASE_SPEED, JUMP_POWER, SPRINT_MULTIPLIER, ACCELERATION, CROUCH_MULTIPLIER;
+    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier;
     private Exorcist exorcist;
-    private CharacterController charController;
-    private Camera cam;
+    private Climber climber;
     private Entity entity;
     private EntityManager entityManager;
 
+    private CharacterController charController;
+    private Camera cam;
+
     private Vector2 inputDirection;
-    private Vector3 moveDirection, horizontalVelocity, velocity;
+    private Vector3 moveDirection, velocity;
+    private float y_velocity, currentSpeed;
 
-    private float y_velocity;
-    private float currentSpeed;
-
-    private bool isCrouching;
-    private bool isSprinting;
+    private bool isCrouching, isSprinting;
     private LocalTransform localTransform;
 
     void Start()
@@ -31,16 +30,19 @@ public class ExorcistController : MonoBehaviour
         entityManager = world.EntityManager;
         entity = system.ExorcistEntity;
         exorcist = entityManager.GetComponentData<Exorcist>(entity);
+        climber = entityManager.GetComponentData<Climber>(entity);
         localTransform = entityManager.GetComponentData<LocalTransform>(entity);
     }
 
     void Update()
     {
+        ReadData();
+        MoveCharacter();
+
         UpdateData();
         entityManager.SetComponentData(entity, exorcist);
         entityManager.SetComponentData(entity, localTransform);
-        MoveCharacter();
-        
+
     }
 
     private void UpdateData()
@@ -48,6 +50,11 @@ public class ExorcistController : MonoBehaviour
         exorcist.IsCrouching = isCrouching;
         exorcist.IsSprinting = isSprinting;
         localTransform.Position = transform.position;
+    }
+
+    private void ReadData()
+    {
+        climber = entityManager.GetComponentData<Climber>(entity);
     }
 
     void MoveCharacter()
@@ -60,27 +67,57 @@ public class ExorcistController : MonoBehaviour
         fwdDirection.Normalize();
         rightDirection.Normalize();
 
-        moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
-        
-        ApplyGravity();
         RotateCharacter(fwdDirection);
 
-        // calculate speed
-        float targetSpeed = BASE_SPEED;
-        if (isSprinting)
+        if (climber.canClimb == false)
         {
-            targetSpeed = BASE_SPEED * SPRINT_MULTIPLIER;
-        }
-        if (isCrouching)
-        {
-            targetSpeed = BASE_SPEED * CROUCH_MULTIPLIER;
-        }
-        currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, ACCELERATION * Time.deltaTime);
+            ApplyGravity();
 
-        // move
-        horizontalVelocity = moveDirection * currentSpeed;
-        velocity = horizontalVelocity;
+            // calculate speed
+            float targetSpeed = BaseSpeed;
+            if (isSprinting)
+            {
+                targetSpeed = BaseSpeed * SprintMultiplier;
+            }
+            if (isCrouching)
+            {
+                targetSpeed = BaseSpeed * CrouchMultiplier;
+            }
+            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, Acceleration * Time.deltaTime);
+
+            // move
+            moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
+            velocity = moveDirection * currentSpeed;
+        }
+        else
+        {
+            if (inputDirection.y != 0)
+            {
+                velocity = Vector3.zero;
+                if (inputDirection.y > 0)
+                {
+                    y_velocity = BaseSpeed / 2;
+                }
+                else
+                {   
+                    y_velocity = -(BaseSpeed / 2);
+                    if (charController.isGrounded)
+                    {
+                        moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
+                        velocity = moveDirection * BaseSpeed;
+                    }
+                }
+            }
+            else
+            {
+                moveDirection = rightDirection * inputDirection.x;
+                velocity = moveDirection * BaseSpeed;
+                y_velocity = 0;
+            }
+        }
+
         velocity.y = y_velocity;
+
         charController.Move(velocity * Time.deltaTime);
     }
 
@@ -118,7 +155,7 @@ public class ExorcistController : MonoBehaviour
         if (charController.isGrounded && ctx.started)
         {
             // v2 = u2 - 2gh
-            y_velocity += Mathf.Sqrt(2 * Mathf.Abs(Physics.gravity.y) * JUMP_POWER);
+            y_velocity += Mathf.Sqrt(2 * Mathf.Abs(Physics.gravity.y) * JumpPower);
             moveDirection.y = y_velocity;
         }
     }
