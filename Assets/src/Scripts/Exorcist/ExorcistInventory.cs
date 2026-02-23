@@ -6,11 +6,15 @@ public class ExorcistInventory : MonoBehaviour
 {
     private List<Item> inventory;
     private ExorcistController controller;
+    [SerializeField] public Item Torch;
+    [SerializeField] Transform HandHoldItem;
 
     void Start()
     {
         inventory = new List<Item> { null, null, null };
         controller = GetComponent<ExorcistController>();
+        Torch.OnPickedUp(HandHoldItem);
+        Torch.OnKeptInInventory();
     }
 
     public bool HoldItem(Item item)
@@ -29,6 +33,7 @@ public class ExorcistInventory : MonoBehaviour
     {
         if (inventory[0] != null)
         {
+            if (inventory[0] == Torch) Torch.OnKeptInInventory();
             inventory[0] = null;
             controller.SetHoldingItem(false);
         }
@@ -41,7 +46,7 @@ public class ExorcistInventory : MonoBehaviour
     
     public void SelectInventorySlot(InputAction.CallbackContext ctx)
     {
-        if (!ctx.started) return;
+        if (!ctx.started || inventory[0] == Torch) return;
 
         int slotIndex = (int) ctx.ReadValue<float>();
         Debug.Log("slot index " + slotIndex);
@@ -71,4 +76,25 @@ public class ExorcistInventory : MonoBehaviour
         }
     }
 
+    public void ToggleTorch(InputAction.CallbackContext ctx)
+    {   
+        if (ctx.started)
+        {
+            Debug.Log("toggle torch");
+            Debug.Log("inven0 " + inventory[0]);
+            Debug.Log("torch " + Torch);
+            if (inventory[0] == Torch)
+            {
+                Debug.Log("remove torch");
+                RemoveHeldItem();
+            }
+            else if (inventory[0] == null)
+            {
+                Debug.Log("hold torch");
+                HoldItem(Torch);
+                //Torch.OnPickedUp(HandHoldItem);
+                Torch.OnTakenFromInventory();
+            }
+        }
+    }
 }

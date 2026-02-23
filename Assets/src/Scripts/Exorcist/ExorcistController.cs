@@ -8,7 +8,7 @@ public class ExorcistController : MonoBehaviour
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     private Exorcist exorcist;
     private Climber climber;
-    private Entity entity;
+    public Entity entity { get; private set; }
     private EntityManager entityManager;
 
     private CharacterController charController;
@@ -201,15 +201,12 @@ public class ExorcistController : MonoBehaviour
 
     public void Sprint(InputAction.CallbackContext ctx)
     {
-        Debug.Log("entered sprint");
-        Debug.Log("grounded " + charController.isGrounded);
-        if (exorcist.IsHoldingItem || exorcist.IsSwimming || exorcist.IsCrouching) return;
+        if (exorcist.IsHoldingItem || exorcist.IsCrouching) return;
 
         isSprinting = (
             (ctx.started || ctx.performed) &&
             charController.isGrounded
         );
-        Debug.Log("sprint " + isSprinting);
     }
 
     public void Crouch(InputAction.CallbackContext ctx)

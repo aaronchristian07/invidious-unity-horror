@@ -6,7 +6,7 @@ public class Item : MonoBehaviour
     BoxCollider _collider;
 
     private void Start()
-    {
+    {   
         rb = GetComponent<Rigidbody>();
         _collider = GetComponent<BoxCollider>();
     }

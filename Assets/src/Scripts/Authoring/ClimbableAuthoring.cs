@@ -9,7 +9,8 @@ public class ClimbableAuthoring : MonoBehaviour
         private BoxCollider _collider;
         public override void Bake(ClimbableAuthoring authoring)
         {
-            _collider = GetComponent<BoxCollider>();
+            Debug.Log("climbable authored");
+            _collider = authoring.GetComponent<BoxCollider>();
             height = _collider.bounds.size.y;
 
             Entity entity = GetEntity(TransformUsageFlags.Dynamic);

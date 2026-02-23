@@ -8,12 +8,12 @@ public class ExorcistInteraction : MonoBehaviour
     [SerializeField] float PICKUP_RANGE, RAY_RADIUS;
     [SerializeField] Transform HandHoldItem;
 
-    Exorcist exorcist;
-    Entity entity;
-    EntityManager entityManager;
-    ExorcistInventory inventory;
-    Camera cam;
-    RaycastHit hit;
+    private Exorcist exorcist;
+    private Entity entity;
+    private EntityManager entityManager;
+    private ExorcistInventory inventory;
+    private Camera cam;
+    private RaycastHit hit;
 
     private void Start()
     {
@@ -50,12 +50,12 @@ public class ExorcistInteraction : MonoBehaviour
             }
         }
     public void ThrowItem(InputAction.CallbackContext ctx)
-    {
+    {   
         if (ctx.started)
         {
             Item item = inventory.GetHeldItem();
             inventory.RemoveHeldItem();
-            if (item != null)
+            if (item != null && item != inventory.Torch)
             {
                 item.OnThrown();
                 //exorcist.SetHoldingItem(false);
