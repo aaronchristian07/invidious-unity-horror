@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 public class ExorcistController : MonoBehaviour
 {
-    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier;
+    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     private Exorcist exorcist;
     private Climber climber;
     private Entity entity;
@@ -13,6 +13,7 @@ public class ExorcistController : MonoBehaviour
 
     private CharacterController charController;
     private Camera cam;
+    private Animator animator;
 
     private Vector2 inputDirection;
     private Vector3 moveDirection, velocity;
@@ -26,6 +27,7 @@ public class ExorcistController : MonoBehaviour
 
         charController = gameObject.GetComponent<CharacterController>();
         cam = Camera.main;
+        animator = GetComponent<Animator>();
 
         var world = World.DefaultGameObjectInjectionWorld;
         
@@ -52,6 +54,7 @@ public class ExorcistController : MonoBehaviour
     void Update()
     {
         ReadData();
+        UpdateAnimation();
         MoveCharacter();
 
         UpdateData();
@@ -74,6 +77,18 @@ public class ExorcistController : MonoBehaviour
         climber = entityManager.GetComponentData<Climber>(entity);
     }
 
+    private void UpdateAnimation()
+    {   
+        animator.SetFloat("moveX", inputDirection.x);
+        animator.SetFloat("moveY", inputDirection.y);
+
+        float animatorSpeed;
+        if (exorcist.IsSprinting) animatorSpeed = 1;
+        else if (inputDirection == Vector2.zero) animatorSpeed = 0;
+        else animatorSpeed = 0.5f;
+        animator.SetFloat("animatorSpeed", animatorSpeed);  // idle || walk || sprint
+    }
+
     void MoveCharacter()
     {
         // obtain move direction
@@ -85,15 +100,8 @@ public class ExorcistController : MonoBehaviour
         rightDirection.Normalize();
 
         RotateCharacter(fwdDirection);
-        Debug.Log("update " + exorcist.IsSwimming);
-
-
-
-        if (exorcist.IsSwimming)
-        {
-            Debug.Log("swiimming " + exorcist.IsSwimming);
-        }
-        else if (!climber.isClimbing)
+        
+        if (!climber.isClimbing)
         {
             ApplyGravity();
 
@@ -103,9 +111,13 @@ public class ExorcistController : MonoBehaviour
             {
                 targetSpeed = BaseSpeed * SprintMultiplier;
             }
-            if (isCrouching)
+            else if (isCrouching)
             {
                 targetSpeed = BaseSpeed * CrouchMultiplier;
+            }
+            else if (isSwimming)
+            {
+                targetSpeed = BaseSpeed * SwimmingMultiplier;
             }
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, Acceleration * Time.deltaTime);
 
@@ -176,6 +188,7 @@ public class ExorcistController : MonoBehaviour
 
     public void Jump(InputAction.CallbackContext ctx)
     {
+        if (exorcist.IsSwimming || exorcist.IsCrouching) return;
         if (charController.isGrounded && ctx.started)
         {
             // v2 = u2 - 2gh
@@ -184,18 +197,20 @@ public class ExorcistController : MonoBehaviour
         }
     }
 
-    private void Sprint(InputAction.CallbackContext ctx)
+    public void Sprint(InputAction.CallbackContext ctx)
     {
-        if (exorcist.IsHoldingItem) return;
+        Debug.Log("entered sprint");
+        Debug.Log("grounded " + charController.isGrounded);
+        if (exorcist.IsHoldingItem || exorcist.IsSwimming || exorcist.IsCrouching) return;
 
         isSprinting = (
             (ctx.started || ctx.performed) &&
-            charController.isGrounded &&
-            !isCrouching
+            charController.isGrounded
         );
+        Debug.Log("sprint " + isSprinting);
     }
 
-    private void Crouch(InputAction.CallbackContext ctx)
+    public void Crouch(InputAction.CallbackContext ctx)
     {
         isCrouching = (
             (ctx.started || ctx.performed)

@@ -7,19 +7,6 @@ public class WaterBody : MonoBehaviour
     private EntityManager entityManager;
     private ExorcistController controller;
 
-    void Start()
-    {
-        //var world = World.DefaultGameObjectInjectionWorld;
-        //var system = world.GetExistingSystemManaged<ExorcistEntitySystem>();
-        //entityManager = world.EntityManager;
-        //entity = system.ExorcistEntity;
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
     private void OnTriggerEnter(Collider other)
     {
         Debug.Log("enter");
