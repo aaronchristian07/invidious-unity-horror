@@ -19,7 +19,7 @@ public class ExorcistController : MonoBehaviour
     private Vector3 moveDirection, velocity;
     private float y_velocity, currentSpeed;
 
-    private bool isCrouching, isSprinting, isSwimming;
+    private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
     private LocalTransform localTransform;
 
     void Start()
@@ -44,7 +44,9 @@ public class ExorcistController : MonoBehaviour
             IsHoldingItem = false,
             IsSwimming = false
         });
-        entityManager.SetComponentData(entity, new Climber { isClimbing = false });
+        entityManager.SetComponentData(entity, new Climber {
+            isClimbing = false
+        });
 
         exorcist = entityManager.GetComponentData<Exorcist>(entity);
         climber = entityManager.GetComponentData<Climber>(entity);
@@ -60,7 +62,6 @@ public class ExorcistController : MonoBehaviour
         UpdateData();
         entityManager.SetComponentData(entity, exorcist);
         entityManager.SetComponentData(entity, localTransform);
-
     }
 
     private void UpdateData()
@@ -68,6 +69,7 @@ public class ExorcistController : MonoBehaviour
         exorcist.IsCrouching = isCrouching;
         exorcist.IsSprinting = isSprinting;
         exorcist.IsSwimming = isSwimming;
+        exorcist.IsHoldingItem = isHoldingItem;
         localTransform.Position = transform.position;
     }
 
@@ -221,5 +223,10 @@ public class ExorcistController : MonoBehaviour
     public void SetSwimming(bool value)
     {
         isSwimming = value;
+    }
+
+    public void SetHoldingItem(bool value)
+    {
+        isHoldingItem = value;
     }
 }

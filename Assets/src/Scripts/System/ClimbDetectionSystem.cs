@@ -6,8 +6,8 @@ public partial struct ClimbDetectionSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
-        foreach (var (climber, climberTransform)
-            in SystemAPI.Query<RefRW<Climber>, RefRO<LocalTransform>>())
+        foreach (var (exorcist, climber, climberTransform)
+            in SystemAPI.Query<RefRW<Exorcist>, RefRW<Climber>, RefRO<LocalTransform>>())
         {
             bool nearLadder = false;
 
@@ -20,14 +20,13 @@ public partial struct ClimbDetectionSystem : ISystem
                 // if character y position is within the y range of the climbable's height
                 if (cbbTf.y <= cbrTf.y &&
                     cbrTf.y <= (cbbTf.y + climbable.ValueRO.height)
-                    && GetHorizontalDistance(cbbTf, cbrTf) < 0.8f)
+                    && GetHorizontalDistance(cbbTf, cbrTf) < 0.4f)
                 {
                     nearLadder = true;
                     break;
                 }
             }
-
-            climber.ValueRW.isClimbing = nearLadder;
+            climber.ValueRW.isClimbing = nearLadder && !(exorcist.ValueRO.IsHoldingItem);
         }
     }
 

@@ -4,11 +4,13 @@ using UnityEngine.InputSystem;
 
 public class ExorcistInventory : MonoBehaviour
 {
-    List<Item> inventory;
+    private List<Item> inventory;
+    private ExorcistController controller;
 
-    private void Awake()
+    void Start()
     {
         inventory = new List<Item> { null, null, null };
+        controller = GetComponent<ExorcistController>();
     }
 
     public bool HoldItem(Item item)
@@ -16,6 +18,7 @@ public class ExorcistInventory : MonoBehaviour
         if (inventory[0] == null)
         {
             inventory[0] = item;
+            controller.SetHoldingItem(true);
             return true;
         }
 
@@ -27,6 +30,7 @@ public class ExorcistInventory : MonoBehaviour
         if (inventory[0] != null)
         {
             inventory[0] = null;
+            controller.SetHoldingItem(false);
         }
     }
 
@@ -34,14 +38,7 @@ public class ExorcistInventory : MonoBehaviour
     {
         return inventory[0];
     }
-
-    //public void keep(GameObject item)
-    //{
-    //    if (inventory[1] == null)
-    //    {
-    //        inventory[0] = item;
-    //    }
-    //}
+    
     public void SelectInventorySlot(InputAction.CallbackContext ctx)
     {
         if (!ctx.started) return;
@@ -55,7 +52,7 @@ public class ExorcistInventory : MonoBehaviour
             if (inventory[slotIndex] == null) return;
 
             Item itemInInventory = inventory[slotIndex];
-            inventory[0] = itemInInventory;
+            HoldItem(itemInInventory);
             inventory[slotIndex] = null;
             itemInInventory.OnTakenFromInventory();
         }
@@ -68,7 +65,7 @@ public class ExorcistInventory : MonoBehaviour
 
             Item heldItem = inventory[0];
             inventory[slotIndex] = heldItem;
-            inventory[0] = null;
+            RemoveHeldItem();
 
             heldItem.OnKeptInInventory();
         }

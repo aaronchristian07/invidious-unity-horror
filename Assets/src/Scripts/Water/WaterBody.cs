@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Entities;
 using UnityEngine;
 
@@ -5,27 +6,34 @@ public class WaterBody : MonoBehaviour
 {
     private Entity entity;
     private EntityManager entityManager;
-    private ExorcistController controller;
+    private List<ExorcistController> controllers;
+
+    private void Start()
+    {
+        controllers = new List<ExorcistController>();
+    }
 
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log("enter");
-        controller = other.GetComponent<ExorcistController>();
+
+        //Debug.Log("enter");
+        ExorcistController controller = other.GetComponent<ExorcistController>();
         if (controller != null)
         {
             controller.SetSwimming(true);
-            Debug.Log("true");
+            controllers.Add(controller);
+            //Debug.Log("true");
         }
     }
     private void OnTriggerExit(Collider other)
     {
-        Debug.Log("exit");
-        ExorcistController exit_controller = other.GetComponent<ExorcistController>();
-        if (controller != null && controller == exit_controller)
+        //Debug.Log("exit");
+        ExorcistController controller = other.GetComponent<ExorcistController>();
+        if (controller != null && controllers.Contains(controller))
         {
             controller.SetSwimming(false);
-            controller = null;
-            Debug.Log("false");
+            controllers.Remove(controller);
+            //Debug.Log("false");
         }
     }
 }
