@@ -13,8 +13,8 @@ public class ExorcistInventory : MonoBehaviour
     {
         inventory = new List<Item> { null, null, null };
         controller = GetComponent<ExorcistController>();
-        Torch.OnPickedUp(HandHoldItem);
-        Torch.OnKeptInInventory();
+        //Torch.OnPickedUp(HandHoldItem);
+        //Torch.OnKeptInInventory();
     }
 
     public bool HoldItem(Item item)
@@ -80,9 +80,9 @@ public class ExorcistInventory : MonoBehaviour
     {   
         if (ctx.started)
         {
-            Debug.Log("toggle torch");
-            Debug.Log("inven0 " + inventory[0]);
-            Debug.Log("torch " + Torch);
+            //Debug.Log("toggle torch");
+            //Debug.Log("inven0 " + inventory[0]);
+            //Debug.Log("torch " + Torch);
             if (inventory[0] == Torch)
             {
                 Debug.Log("remove torch");

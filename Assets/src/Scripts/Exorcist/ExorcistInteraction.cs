@@ -1,6 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 public class ExorcistInteraction : MonoBehaviour
 {
@@ -29,7 +30,7 @@ public class ExorcistInteraction : MonoBehaviour
         if (ctx.started)
             Debug.Log("triggered");
             if (Physics.SphereCast(cam.transform.position, RAY_RADIUS, cam.transform.forward, out hit, PICKUP_RANGE, pickupLayer))
-            //if (Physics.Raycast(cam.transform.position, cam.transform.forward, out hit, PICKUP_RANGE, pickupLayer))
+            //if (Physics.Raycast(cam.transform.position, cam.transform.forward, out hit, PICKUP_PICKUP_RANGE, pickupLayer))
             {
                 Debug.Log("detected");
                 Item item = hit.collider.GetComponent<Item>();
@@ -54,9 +55,12 @@ public class ExorcistInteraction : MonoBehaviour
         if (ctx.started)
         {
             Item item = inventory.GetHeldItem();
+            Debug.Log("to throw " + item + inventory.Torch + (item == inventory.Torch));
             inventory.RemoveHeldItem();
             if (item != null && item != inventory.Torch)
             {
+                if (item == inventory.Torch) Debug.Log("throw torch");
+                else Debug.Log("throw item");
                 item.OnThrown();
                 //exorcist.SetHoldingItem(false);
                 exorcist.IsHoldingItem = false;
