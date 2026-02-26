@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies;
@@ -7,12 +8,21 @@ using UnityEngine;
 
 public class LobbyManager : MonoBehaviour
 {
-    [SerializeField] string username;
+    [SerializeField] TMP_InputField UsernameField, RoomNameField, LobbyCodeField;
+    [SerializeField] TextMeshProUGUI LobbyHostUsernameLabel, LobbyCodeLabel;
+    [SerializeField] GameObject PrivateCheckbox;
+    private string username, roomName, lobbyToJoinCode;
+    private bool lobbyIsPrivate;
+
     private Lobby lobby;
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
 
     public async void Start()
     {
+        username = UsernameField.text;
+        roomName = RoomNameField.text;
+        lobbyIsPrivate = PrivateCheckbox.activeSelf;
+
         InitializationOptions options = new InitializationOptions().SetProfile(username);
         await UnityServices.InitializeAsync(options);
 
@@ -28,32 +38,40 @@ public class LobbyManager : MonoBehaviour
         getLobbyTimer = getLobbyTimerMax;
     }
 
-    private async void Update()
+    private void Update()
     {
         if (lobby != null)
         {
             float time = Time.deltaTime;
+            OnHandleHeartbeat(time);
+            OnUpdateLobby(time);
+        }
+    }
 
-            heartbeatTimer -= time;
-            if (heartbeatTimer <= 0f)
-            {
-                heartbeatTimer = heartbeatTimerMax;
-                await LobbyService.Instance.SendHeartbeatPingAsync(lobby.Id);
-                Debug.Log("heartbeat");
-            }
+    private async void OnHandleHeartbeat(float time)
+    {
+        heartbeatTimer -= time;
+        if (heartbeatTimer <= 0f)
+        {
+            heartbeatTimer = heartbeatTimerMax;
+            await LobbyService.Instance.SendHeartbeatPingAsync(lobby.Id);
+            Debug.Log("heartbeat");
+        }
+    }
 
-            getLobbyTimer -= time;
-            if (getLobbyTimer <= 0f)
-            {
-                getLobbyTimer = getLobbyTimerMax;
-                GetLobbyData();
-
-            }
+    private void OnUpdateLobby(float time)
+    {
+        getLobbyTimer -= time;
+        if (getLobbyTimer <= 0f)
+        {
+            getLobbyTimer = getLobbyTimerMax;
+            GetLobbyData();
         }
     }
 
     private Player GetPlayer()
     {
+        username = UsernameField.text;
         return new Player
         {
             Data = new Dictionary<string, PlayerDataObject>
@@ -75,21 +93,29 @@ public class LobbyManager : MonoBehaviour
 
         try
         {
-            string LobbyName = "Room";  // temp hard code
+            roomName = RoomNameField.text;
+            lobbyIsPrivate = PrivateCheckbox.activeSelf;
             int maxPlayers = 4;
             CreateLobbyOptions options = new CreateLobbyOptions
             {
-                IsPrivate = false,
+                IsPrivate = lobbyIsPrivate,
                 Player = GetPlayer()
             };
-            lobby = await LobbyService.Instance.CreateLobbyAsync(LobbyName, maxPlayers, options);
+            lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
 
-            Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers);
+            Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers + " " + username + " " + lobbyIsPrivate);
+            OnHandleLobbyLabels(username, lobby.LobbyCode);
         }
         catch (LobbyServiceException e)
         {
             Debug.Log("error" + e);
         }
+    }
+
+    private void OnHandleLobbyLabels(string usn, string lobbyCode)
+    {
+        LobbyHostUsernameLabel.text = usn;
+        LobbyCodeLabel.text = lobbyCode;
     }
 
     public async void CheckLobbies()
@@ -124,13 +150,14 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    public async void JoinLobbyByCode(string lobbyToJoinCode)
+    public async void JoinLobbyByCode()
     {
         // cannot join lobby if in one already
         if (lobby != null) return;
 
         try
         {
+            lobbyToJoinCode = LobbyCodeField.text;
             JoinLobbyByCodeOptions options = new JoinLobbyByCodeOptions
             {
                 Player = GetPlayer()
