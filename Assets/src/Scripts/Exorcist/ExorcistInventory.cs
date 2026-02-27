@@ -1,8 +1,9 @@
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ExorcistInventory : MonoBehaviour
+public class ExorcistInventory : NetworkBehaviour
 {
     private List<Item> inventory;
     private ExorcistController controller;

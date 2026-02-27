@@ -4,26 +4,26 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class LobbyManager : MonoBehaviour
 {
     [SerializeField] TMP_InputField UsernameField, RoomNameField, LobbyCodeField;
-    [SerializeField] TextMeshProUGUI LobbyHostUsernameLabel, LobbyCodeLabel;
+    [SerializeField] TextMeshProUGUI LobbyNameLabel, LobbyCodeLabel;
     [SerializeField] GameObject PrivateCheckbox;
     private string username, roomName, lobbyToJoinCode;
     private bool lobbyIsPrivate;
 
     private Lobby lobby;
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
+    private string userID;
 
     public async void Start()
     {
-        username = UsernameField.text;
-        roomName = RoomNameField.text;
-        lobbyIsPrivate = PrivateCheckbox.activeSelf;
+        userID = Random.Range(1, 10000).ToString();
 
-        InitializationOptions options = new InitializationOptions().SetProfile(username);
+        InitializationOptions options = new InitializationOptions().SetProfile(userID);
         await UnityServices.InitializeAsync(options);
 
         AuthenticationService.Instance.SignedIn += () =>
@@ -83,7 +83,18 @@ public class LobbyManager : MonoBehaviour
 
     private async void GetLobbyData()
     {
-        lobby = await LobbyService.Instance.GetLobbyAsync(lobby.Id);
+        if (lobby == null) return;
+        
+        try
+        {
+            lobby = await LobbyService.Instance.GetLobbyAsync(lobby.Id);
+            Debug.Log("lobby data refreshed");
+        }
+        catch (LobbyServiceException e)
+        {
+            Debug.Log("get lobby data " + e);
+            lobby = null;
+        }
     }
 
     public async void CreateLobbyAsync()
@@ -104,7 +115,7 @@ public class LobbyManager : MonoBehaviour
             lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
 
             Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers + " " + username + " " + lobbyIsPrivate);
-            OnHandleLobbyLabels(username, lobby.LobbyCode);
+            OnHandleLobbyLabels(lobby.Name, lobby.LobbyCode);
         }
         catch (LobbyServiceException e)
         {
@@ -112,9 +123,9 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    private void OnHandleLobbyLabels(string usn, string lobbyCode)
+    private void OnHandleLobbyLabels(string lobbyName, string lobbyCode)
     {
-        LobbyHostUsernameLabel.text = usn;
+        LobbyNameLabel.text = lobbyName;
         LobbyCodeLabel.text = lobbyCode;
     }
 
@@ -192,6 +203,20 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
+    public async void KickPlayer(string playerToKickId)
+    {
+        if (lobby == null) return;
+
+        try
+        {
+            await LobbyService.Instance.RemovePlayerAsync(lobby.Id, playerToKickId);
+        }
+        catch (LobbyServiceException e)
+        {
+            Debug.Log("kickplayer error " + e);
+        }
+    }
+
     public async void LeaveLobby()
     {
         if (lobby == null) return;
@@ -205,6 +230,20 @@ public class LobbyManager : MonoBehaviour
         catch (LobbyServiceException e)
         {
             Debug.Log(e);
+        }
+    }
+
+    public async void DeleteLobby()
+    {
+        if (lobby == null) return;
+
+        try
+        {
+            await LobbyService.Instance.DeleteLobbyAsync(lobby.Id);
+        }
+        catch (LobbyServiceException e)
+        {
+            Debug.Log("del lobby " + e);
         }
     }
 

@@ -1,9 +1,10 @@
 using Unity.Entities;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ExorcistController : MonoBehaviour
+public class ExorcistController : NetworkBehaviour
 {
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     private Exorcist exorcist;

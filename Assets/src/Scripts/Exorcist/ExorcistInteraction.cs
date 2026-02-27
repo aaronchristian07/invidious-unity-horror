@@ -1,9 +1,9 @@
 using Unity.Entities;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
 
-public class ExorcistInteraction : MonoBehaviour
+public class ExorcistInteraction : NetworkBehaviour
 {
     [SerializeField] LayerMask pickupLayer;
     [SerializeField] float PICKUP_RANGE, RAY_RADIUS;
