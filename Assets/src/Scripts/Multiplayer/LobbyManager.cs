@@ -257,4 +257,18 @@ public class LobbyManager : MonoBehaviour
             Debug.Log(player.Id + " " + player.Data["Name"].Value);    
         }
     }
+
+    public string GetLobbyName()
+    {
+        if (lobby == null) return "null";
+
+        return lobby.Name;
+    }
+
+    public string GetLobbyCode()
+    {
+        if (lobby == null) return "null";
+
+        return lobby.LobbyCode;
+    }
 }

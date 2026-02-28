@@ -12,6 +12,8 @@ public class ExorcistInventory : NetworkBehaviour
 
     void Start()
     {
+        if (!IsOwner) return;
+
         inventory = new List<Item> { null, null, null };
         controller = GetComponent<ExorcistController>();
         //Torch.OnPickedUp(HandHoldItem);
@@ -47,6 +49,7 @@ public class ExorcistInventory : NetworkBehaviour
     
     public void SelectInventorySlot(InputAction.CallbackContext ctx)
     {
+        if (!IsOwner) return;
         if (!ctx.started || inventory[0] == Torch) return;
 
         int slotIndex = (int) ctx.ReadValue<float>();
@@ -78,7 +81,8 @@ public class ExorcistInventory : NetworkBehaviour
     }
 
     public void ToggleTorch(InputAction.CallbackContext ctx)
-    {   
+    {
+        if (!IsOwner) return;
         if (ctx.started)
         {
             //Debug.Log("toggle torch");

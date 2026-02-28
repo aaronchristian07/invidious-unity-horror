@@ -1,3 +1,4 @@
+using Unity.Cinemachine;
 using Unity.Entities;
 using Unity.Netcode;
 using Unity.Transforms;
@@ -7,13 +8,14 @@ using UnityEngine.InputSystem;
 public class ExorcistController : NetworkBehaviour
 {
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
+    [SerializeField] private CinemachineCamera cam;
     private Exorcist exorcist;
     private Climber climber;
     public Entity entity { get; private set; }
     private EntityManager entityManager;
 
     private CharacterController charController;
-    private Camera cam;
+    //private Camera cam;
     private Animator animator;
 
     private Vector2 inputDirection;
@@ -23,39 +25,60 @@ public class ExorcistController : NetworkBehaviour
     private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
     private LocalTransform localTransform;
 
-    void Start()
+    public override void OnNetworkSpawn()
     {
-
-        charController = gameObject.GetComponent<CharacterController>();
-        cam = Camera.main;
-        animator = GetComponent<Animator>();
-
-        var world = World.DefaultGameObjectInjectionWorld;
-        
-        entityManager = world.EntityManager;
-        entity = entityManager.CreateEntity(
-            typeof(Exorcist),
-            typeof(Climber),
-            typeof(LocalTransform)
-        );
-        entityManager.SetComponentData(entity, new Exorcist
+        if (!IsOwner)
         {
-            IsCrouching = false,
-            IsSprinting = false,
-            IsHoldingItem = false,
-            IsSwimming = false
-        });
-        entityManager.SetComponentData(entity, new Climber {
-            isClimbing = false
-        });
+            cam.gameObject.SetActive(false);
+            enabled = false;
+            var input = GetComponent<PlayerInput>();
+            if (input != null)
+            {
+                input.enabled = false;
+            }
+        }
+        else
+        {
+            enabled = true;
+            var input = GetComponent<PlayerInput>();
+            if (input != null)
+            {
+                input.enabled = true;
+            }
+            cam.gameObject.SetActive(true);
+            charController = gameObject.GetComponent<CharacterController>();
+            animator = GetComponent<Animator>();
 
-        exorcist = entityManager.GetComponentData<Exorcist>(entity);
-        climber = entityManager.GetComponentData<Climber>(entity);
-        localTransform = entityManager.GetComponentData<LocalTransform>(entity);
+            var world = World.DefaultGameObjectInjectionWorld;
+
+            entityManager = world.EntityManager;
+            entity = entityManager.CreateEntity(
+                typeof(Exorcist),
+                typeof(Climber),
+                typeof(LocalTransform)
+            );
+            entityManager.SetComponentData(entity, new Exorcist
+            {
+                IsCrouching = false,
+                IsSprinting = false,
+                IsHoldingItem = false,
+                IsSwimming = false
+            });
+            entityManager.SetComponentData(entity, new Climber
+            {
+                isClimbing = false
+            });
+
+            exorcist = entityManager.GetComponentData<Exorcist>(entity);
+            climber = entityManager.GetComponentData<Climber>(entity);
+            localTransform = entityManager.GetComponentData<LocalTransform>(entity);
+        }
     }
 
     void Update()
     {
+        if (!IsOwner) return;
+
         ReadData();
         UpdateAnimation();
         MoveCharacter();
@@ -130,6 +153,7 @@ public class ExorcistController : NetworkBehaviour
         }
         else if (climber.isClimbing)
         {
+            isSprinting = false;
             if (inputDirection.y != 0)
             {
                 velocity = Vector3.zero;
@@ -191,6 +215,7 @@ public class ExorcistController : NetworkBehaviour
 
     public void Jump(InputAction.CallbackContext ctx)
     {
+        if (!IsOwner) return;
         if (exorcist.IsSwimming || exorcist.IsCrouching) return;
         if (charController.isGrounded && ctx.started)
         {
@@ -202,6 +227,7 @@ public class ExorcistController : NetworkBehaviour
 
     public void Sprint(InputAction.CallbackContext ctx)
     {
+        if (!IsOwner) return;
         if (exorcist.IsHoldingItem || exorcist.IsCrouching) return;
 
         isSprinting = (
@@ -212,6 +238,7 @@ public class ExorcistController : NetworkBehaviour
 
     public void Crouch(InputAction.CallbackContext ctx)
     {
+        if (!IsOwner) return;
         isCrouching = (
             (ctx.started || ctx.performed)
             && !isSprinting
