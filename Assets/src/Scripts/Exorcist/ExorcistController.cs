@@ -10,6 +10,9 @@ public class ExorcistController : NetworkBehaviour
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     [SerializeField] private CinemachineCamera cam;
     private Exorcist exorcist;
+    public NetworkVariable<Exorcist> exorcistStates = new NetworkVariable<Exorcist>(
+        default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server
+    );
     private Climber climber;
     public Entity entity { get; private set; }
     private EntityManager entityManager;
@@ -22,40 +25,23 @@ public class ExorcistController : NetworkBehaviour
     private Vector3 moveDirection, velocity;
     private float y_velocity, currentSpeed;
 
-    private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
+    //private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
     private LocalTransform localTransform;
 
     public override void OnNetworkSpawn()
     {
         var input = GetComponent<PlayerInput>();
-        if (!IsOwner)
+        var world = World.DefaultGameObjectInjectionWorld;
+        entityManager = world.EntityManager;
+
+        exorcistStates.OnValueChanged += (oldState, newState) =>
         {
-            enabled = false;
-            
-            if (input != null)
-            {
-                input.enabled = false;
-            }
-
-            cam.gameObject.SetActive(false);
-        }
-        else
+            exorcist = newState;
+            entityManager.SetComponentData(entity, exorcist);
+        };
+        
+        if (IsOwner || IsServer)
         {
-            enabled = true;
-
-            if (input != null)
-            {
-                input.enabled = true;
-
-            }
-
-            cam.gameObject.SetActive(true);
-            charController = gameObject.GetComponent<CharacterController>();
-            animator = GetComponent<Animator>();
-
-            var world = World.DefaultGameObjectInjectionWorld;
-
-            entityManager = world.EntityManager;
             entity = entityManager.CreateEntity(
                 typeof(Exorcist),
                 typeof(Climber),
@@ -73,10 +59,35 @@ public class ExorcistController : NetworkBehaviour
                 isClimbing = false
             });
 
-            exorcist = entityManager.GetComponentData<Exorcist>(entity);
             climber = entityManager.GetComponentData<Climber>(entity);
             localTransform = entityManager.GetComponentData<LocalTransform>(entity);
+        }
 
+        if (IsOwner)
+        {
+            enabled = true;
+
+            if (input != null)
+            {
+                input.enabled = true;
+
+            }
+
+            cam.gameObject.SetActive(true);
+            charController = gameObject.GetComponent<CharacterController>();
+            animator = GetComponent<Animator>();
+        }
+
+        else
+        {
+            enabled = false;
+
+            if (input != null)
+            {
+                input.enabled = false;
+            }
+
+            cam.gameObject.SetActive(false);
         }
     }
 
@@ -88,23 +99,32 @@ public class ExorcistController : NetworkBehaviour
         UpdateAnimation();
         MoveCharacter();
 
-        UpdateData();
-        entityManager.SetComponentData(entity, exorcist);
+        //UpdateData()
+        //entityManager.SetComponentData(entity, exorcistStates.Value);
+
+        localTransform.Position = transform.position;
         entityManager.SetComponentData(entity, localTransform);
     }
 
     private void UpdateData()
     {
-        exorcist.IsCrouching = isCrouching;
-        exorcist.IsSprinting = isSprinting;
-        exorcist.IsSwimming = isSwimming;
-        exorcist.IsHoldingItem = isHoldingItem;
+        //Exorcist newStates = exorcistStates.Value;
+        
+        //newStates.IsSprinting = isSprinting;
+        //newStates.IsCrouching = isCrouching;
+        //newStates.IsHoldingItem = isHoldingItem;
+        //newStates.IsSwimming = isSwimming;
+        
+        //exorcistStates.Value = newStates;
+        //exorcist = newStates;
+
         localTransform.Position = transform.position;
     }
 
     private void ReadData()
     {
-        exorcist = entityManager.GetComponentData<Exorcist>(entity);
+        //exorcist = entityManager.GetComponentData<Exorcist>(entity);
+        //exorcistStates.Value = exorcist;
         climber = entityManager.GetComponentData<Climber>(entity);
     }
 
@@ -138,15 +158,17 @@ public class ExorcistController : NetworkBehaviour
 
             // calculate speed
             float targetSpeed = BaseSpeed;
-            if (isSprinting)
+            if (exorcist.IsSprinting)
             {
+                Debug.Log("sprinting");
                 targetSpeed = BaseSpeed * SprintMultiplier;
             }
-            else if (isCrouching)
+            else if (exorcist.IsCrouching)
             {
+                Debug.Log("crouching");
                 targetSpeed = BaseSpeed * CrouchMultiplier;
             }
-            else if (isSwimming)
+            else if (exorcist.IsSwimming)
             {
                 targetSpeed = BaseSpeed * SwimmingMultiplier;
             }
@@ -158,7 +180,8 @@ public class ExorcistController : NetworkBehaviour
         }
         else if (climber.isClimbing)
         {
-            isSprinting = false;
+            Debug.Log("climbing");
+            SetStates(sprinting: false);
             if (inputDirection.y != 0)
             {
                 velocity = Vector3.zero;
@@ -233,30 +256,63 @@ public class ExorcistController : NetworkBehaviour
     public void Sprint(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
-        if (exorcist.IsHoldingItem || exorcist.IsCrouching) return;
 
-        isSprinting = (
+        bool isSprinting = (
             (ctx.started || ctx.performed) &&
-            charController.isGrounded
+            charController.isGrounded &&
+            !exorcist.IsCrouching &&
+            !exorcist.IsHoldingItem
         );
+        SetStates(sprinting: isSprinting);
     }
 
     public void Crouch(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
-        isCrouching = (
-            (ctx.started || ctx.performed)
-            && !isSprinting
+        bool isCrouching = (
+            (ctx.started || ctx.performed) &&
+            !exorcist.IsSprinting
         );
+        SetStates(crouching: isCrouching);
     }
 
     public void SetSwimming(bool value)
     {
-        isSwimming = value;
+        bool isSwimming = value;
+        SetStates(swimming: isSwimming);
     }
 
     public void SetHoldingItem(bool value)
     {
-        isHoldingItem = value;
+        bool isHoldingItem = value;
+        Debug.Log("controller holding item " + isHoldingItem);
+        SetStates(holdingItem: isHoldingItem);
+    }
+
+    public void SetStates(bool? sprinting = null, bool? crouching = null, bool? swimming = null, bool? holdingItem = null)
+    {
+        if (sprinting != null) exorcist.IsSprinting = (bool)sprinting;
+        if (crouching != null) exorcist.IsCrouching = (bool)crouching;
+        if (swimming != null) exorcist.IsSwimming = (bool)swimming;
+        if (holdingItem != null) exorcist.IsHoldingItem = (bool)holdingItem;
+
+        if (exorcist.IsHoldingItem) exorcist.IsSprinting = false;
+
+        if (IsServer)
+        {
+            exorcistStates.Value = exorcist;
+            Debug.Log("admin");
+        }
+        else
+        {
+            UpdateStatesServerRpc();
+            Debug.Log("client");
+        }
+    }
+
+    [ServerRpc]
+    private void UpdateStatesServerRpc()
+    {
+        exorcistStates.Value = exorcist;
     }
 }

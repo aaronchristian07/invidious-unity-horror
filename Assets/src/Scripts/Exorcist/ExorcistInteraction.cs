@@ -10,22 +10,15 @@ public class ExorcistInteraction : NetworkBehaviour
     [SerializeField] float PICKUP_RANGE, RAY_RADIUS;
     [SerializeField] NetworkObject PlayerNetworkObject;
 
-    private Exorcist exorcist;
-    private Entity entity;
-    private EntityManager entityManager;
     private ExorcistInventory inventory;
     [SerializeField] private CinemachineCamera cam;
+    private ExorcistController controller;
     private RaycastHit hit;
 
     void Start()
     {
         inventory = GetComponent<ExorcistInventory>();
-        entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-        entity = entityManager.CreateEntity(typeof(Exorcist));
-
-        if (!IsOwner) return;
-        exorcist = entityManager.GetComponentData<Exorcist>(entity);
-
+        controller = GetComponent<ExorcistController>();
     }
 
     public void PickupItem(InputAction.CallbackContext ctx)
@@ -57,9 +50,7 @@ public class ExorcistInteraction : NetworkBehaviour
             if (success)
             {
                 item.OnPickedUp(PlayerNetworkObject);
-                exorcist.IsHoldingItem = true;
-                exorcist.IsSprinting = false;
-                entityManager.SetComponentData(entity, exorcist);
+                //controller.SetHoldingItem(true);
             }
 
             Debug.Log("actual detection");
@@ -82,8 +73,7 @@ public class ExorcistInteraction : NetworkBehaviour
         {
             inventory.RemoveHeldItem();
             item.OnThrown(PlayerNetworkObject);
-            exorcist.IsHoldingItem = false;
-            entityManager.SetComponentData(entity, exorcist);
+            //controller.SetHoldingItem(false);
         }
     }
 }

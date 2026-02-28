@@ -22,7 +22,8 @@ public class ExorcistInventory : NetworkBehaviour
         if (inventory[0] == null)
         {
             inventory[0] = item;
-            controller.SetHoldingItem(true);
+            //controller.SetHoldingItem(true);
+            controller.SetStates(holdingItem: true);
             Debug.Log("hold true");
             return true;
         }
@@ -37,7 +38,8 @@ public class ExorcistInventory : NetworkBehaviour
         {
             if (inventory[0] == Torch) Torch.OnKeptInInventory();
             inventory[0] = null;
-            controller.SetHoldingItem(false);
+            //controller.SetHoldingItem(false);
+            controller.SetStates(holdingItem: false);
         }
     }
 
@@ -89,7 +91,7 @@ public class ExorcistInventory : NetworkBehaviour
                 Debug.Log("remove torch");
                 RemoveHeldItem();
             }
-            else if (inventory[0] == null)
+            else if (inventory[0] == null && !controller.exorcistStates.Value.IsHoldingItem)
             {
                 Debug.Log("hold torch");
                 HoldItem(Torch);
