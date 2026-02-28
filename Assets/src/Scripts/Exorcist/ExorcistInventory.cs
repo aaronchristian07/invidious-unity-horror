@@ -12,12 +12,9 @@ public class ExorcistInventory : NetworkBehaviour
 
     void Start()
     {
-        if (!IsOwner) return;
-
-        inventory = new List<Item> { null, null, null };
+        inventory = new List<Item> { null, null, null };    
         controller = GetComponent<ExorcistController>();
-        //Torch.OnPickedUp(HandHoldItem);
-        //Torch.OnKeptInInventory();
+
     }
 
     public bool HoldItem(Item item)
@@ -26,9 +23,11 @@ public class ExorcistInventory : NetworkBehaviour
         {
             inventory[0] = item;
             controller.SetHoldingItem(true);
+            Debug.Log("hold true");
             return true;
         }
 
+        Debug.Log("hold false");
         return false;
     }
 
@@ -85,9 +84,6 @@ public class ExorcistInventory : NetworkBehaviour
         if (!IsOwner) return;
         if (ctx.started)
         {
-            //Debug.Log("toggle torch");
-            //Debug.Log("inven0 " + inventory[0]);
-            //Debug.Log("torch " + Torch);
             if (inventory[0] == Torch)
             {
                 Debug.Log("remove torch");
@@ -97,7 +93,6 @@ public class ExorcistInventory : NetworkBehaviour
             {
                 Debug.Log("hold torch");
                 HoldItem(Torch);
-                //Torch.OnPickedUp(HandHoldItem);
                 Torch.OnTakenFromInventory();
             }
         }

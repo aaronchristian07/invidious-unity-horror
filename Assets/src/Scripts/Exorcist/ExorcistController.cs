@@ -27,24 +27,28 @@ public class ExorcistController : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        var input = GetComponent<PlayerInput>();
         if (!IsOwner)
         {
-            cam.gameObject.SetActive(false);
             enabled = false;
-            var input = GetComponent<PlayerInput>();
+            
             if (input != null)
             {
                 input.enabled = false;
             }
+
+            cam.gameObject.SetActive(false);
         }
         else
         {
             enabled = true;
-            var input = GetComponent<PlayerInput>();
+
             if (input != null)
             {
                 input.enabled = true;
+
             }
+
             cam.gameObject.SetActive(true);
             charController = gameObject.GetComponent<CharacterController>();
             animator = GetComponent<Animator>();
@@ -72,6 +76,7 @@ public class ExorcistController : NetworkBehaviour
             exorcist = entityManager.GetComponentData<Exorcist>(entity);
             climber = entityManager.GetComponentData<Climber>(entity);
             localTransform = entityManager.GetComponentData<LocalTransform>(entity);
+
         }
     }
 

@@ -23,16 +23,6 @@ public class Item : MonoBehaviour
         rb.useGravity = false;
         _collider.enabled = false;
     }
-    //public void OnPickedUp(Transform HandHoldItem)
-    //{
-    //    transform.SetParent(HandHoldItem);
-    //    transform.localPosition = Vector3.zero;
-    //    transform.localRotation = Quaternion.identity;
-
-    //    rb.isKinematic = true;
-    //    rb.useGravity = false;
-    //    _collider.enabled = false;
-    //}
 
     public void OnThrown(NetworkObject player)
     {
