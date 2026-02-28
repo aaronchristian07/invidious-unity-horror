@@ -3,8 +3,8 @@ using UnityEngine;
 
 public class ItemPanel : MonoBehaviour
 {
-    public int itemNumber;
-    public ExorcistItem exorcistItem;
+    private int itemNumber;
+    private ExorcistItem selectedItem;
     public bool oujiaActivity;
     [SerializeField] TextMeshProUGUI SelectedItemLabel, OujiaActivityButtonLabel;
 
@@ -22,8 +22,13 @@ public class ItemPanel : MonoBehaviour
     public void SetItemNumber(int value)
     {
         itemNumber = value;
-        exorcistItem = (ExorcistItem)itemNumber;
-        SelectedItemLabel.text = exorcistItem.ToString();
+        selectedItem = (ExorcistItem)itemNumber;
+        SelectedItemLabel.text = selectedItem.ToString();
+    }
+
+    public ExorcistItem GetItemType()
+    {
+        return selectedItem;
     }
 
     public void ToggleOujiaActivity()

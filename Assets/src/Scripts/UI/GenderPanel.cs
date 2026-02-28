@@ -1,16 +1,32 @@
+using TMPro;
 using UnityEngine;
 
 public class GenderPanel : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private int genderNumber;
+    private Gender selectedGender;
+    [SerializeField] TextMeshProUGUI SelectedGenderLabel;
+
+    public enum Gender
     {
-        
+        Male,
+        Female
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Start()
     {
-        
+        SetGenderNumber(1);
+    }
+
+    public void SetGenderNumber(int value)
+    {
+        genderNumber = value;
+        selectedGender = (Gender)genderNumber;
+        SelectedGenderLabel.text = selectedGender.ToString();
+    }
+
+    public Gender GetSelectedGender()
+    {
+        return selectedGender;
     }
 }
