@@ -24,7 +24,6 @@ public class ExorcistController : NetworkBehaviour
     private Vector3 moveDirection, velocity;
     private float y_velocity, currentSpeed, lookSenstivity, lookLimit;
 
-    //private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
     private bool gravityEnabled;
     private LocalTransform localTransform;
 
@@ -33,13 +32,14 @@ public class ExorcistController : NetworkBehaviour
         var input = GetComponent<PlayerInput>();
         var world = World.DefaultGameObjectInjectionWorld;
         entityManager = world.EntityManager;
+        transform.position = new Vector3(27, 11, 39);  // hard code for spawnpoint
 
         exorcistStates.OnValueChanged += (oldState, newState) =>
         {
             exorcist = newState;
             entityManager.SetComponentData(entity, exorcist);
         };
-        
+
         if (IsOwner || IsServer)
         {
             entity = entityManager.CreateEntity(
@@ -62,7 +62,7 @@ public class ExorcistController : NetworkBehaviour
             climber = entityManager.GetComponentData<Climber>(entity);
             localTransform = entityManager.GetComponentData<LocalTransform>(entity);
         }
-        
+
         firstPersonCamera.gameObject.SetActive(false);
 
         enabled = false;
@@ -101,7 +101,6 @@ public class ExorcistController : NetworkBehaviour
     public void EnableControllerClientRpc()
     {
         enabled = true;
-        transform.position = new Vector3(27, 11, 39);  // hard code for spawnpoint
     }
 
 
