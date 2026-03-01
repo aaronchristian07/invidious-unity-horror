@@ -17,7 +17,7 @@ public class GhostPanel : MonoBehaviour
 
     private void Start()
     {
-        SetGhostNumber(0);
+        SetGhostNumber(1);
     }
 
     public void SetGhostNumber(int value)

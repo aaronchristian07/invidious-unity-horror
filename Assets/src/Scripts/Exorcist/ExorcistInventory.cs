@@ -12,18 +12,7 @@ public class ExorcistInventory : NetworkBehaviour
     private ExorcistController controller;
     [SerializeField] public Item Torch;
     [SerializeField] Transform HandHoldItem;
-
-    public struct Inventory : INetworkSerializeByMemcpy
-    {
-        public ulong Slot0;
-        public ulong Slot1;
-        public ulong Slot2;
-
-        public bool Occupied0;
-        public bool Occupied1;
-        public bool Occupied2;
-    }
-
+    
     public override void OnNetworkSpawn()
     {
         NetworkInventory.OnValueChanged += (oldInventory, newInventory) =>

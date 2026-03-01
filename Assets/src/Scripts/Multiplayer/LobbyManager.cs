@@ -4,16 +4,16 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class LobbyManager : MonoBehaviour
 {
     [SerializeField] TMP_InputField UsernameField, RoomNameField, LobbyCodeField;
-    [SerializeField] TextMeshProUGUI LobbyNameLabel, LobbyCodeLabel;
-    [SerializeField] GameObject PrivateCheckbox;
+    [SerializeField] GameObject PrivateCheckbox, hostPanel, clientPanel;
+    [SerializeField] 
     private string username, roomName, lobbyToJoinCode;
     private bool lobbyIsPrivate;
+    LobbyPanel lobbyPanel;
 
     private Lobby lobby;
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
@@ -36,6 +36,8 @@ public class LobbyManager : MonoBehaviour
         heartbeatTimer = heartbeatTimerMax;
         getLobbyTimerMax = 3f;
         getLobbyTimer = getLobbyTimerMax;
+
+        lobbyPanel = GetComponent<LobbyPanel>();
     }
 
     private void Update()
@@ -125,8 +127,7 @@ public class LobbyManager : MonoBehaviour
 
     private void OnHandleLobbyLabels(string lobbyName, string lobbyCode)
     {
-        LobbyNameLabel.text = lobbyName;
-        LobbyCodeLabel.text = lobbyCode;
+        lobbyPanel.EditLabels();
     }
 
     public async void CheckLobbies()
@@ -166,6 +167,7 @@ public class LobbyManager : MonoBehaviour
         // cannot join lobby if in one already
         if (lobby != null) return;
 
+        bool success = false;
         try
         {
             lobbyToJoinCode = LobbyCodeField.text;
@@ -175,11 +177,19 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyToJoinCode, options);
+            success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by code " + lobbyToJoinCode);
         }
         catch (LobbyServiceException e)
         {
-            Debug.Log(e);
+            Debug.Log(e.Message);
+            success = false;
+        }
+        finally
+        {
+            Debug.Log("success: " + success.ToString());
+            if (!lobbyPanel) Debug.Log("no editor");
+            lobbyPanel.OnHandleJoinLobby(success);
         }
     }
 
@@ -262,6 +272,7 @@ public class LobbyManager : MonoBehaviour
     {
         if (lobby == null) return "null";
 
+        Debug.Log("naem: " + lobby.Name);
         return lobby.Name;
     }
 
@@ -269,6 +280,7 @@ public class LobbyManager : MonoBehaviour
     {
         if (lobby == null) return "null";
 
+        Debug.Log("code: " + lobby.LobbyCode);
         return lobby.LobbyCode;
     }
 }

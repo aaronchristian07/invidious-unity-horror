@@ -16,6 +16,7 @@ public class ItemPanel : MonoBehaviour
 
     private void Start()
     {
+        SetItemNumber(0);
         oujiaActivity = false;
     }
 
