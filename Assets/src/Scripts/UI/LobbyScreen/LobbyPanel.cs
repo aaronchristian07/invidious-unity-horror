@@ -4,7 +4,7 @@ using UnityEngine;
 public class LobbyPanel : MonoBehaviour
 {
     [SerializeField] TextMeshProUGUI HostLobbyNameLabel, HostLobbyCodeLabel, ClientLobbyNameLabel, ClientLobbyCodeLabel;
-    [SerializeField] GameObject ClientLobbyPanel;
+    [SerializeField] GameObject HostLobbyPanel, ClientLobbyPanel, CreateLobbyPanel, JoinLobbyPanel;
     LobbyManager LobbyManager;
 
     private void Start()
@@ -37,8 +37,19 @@ public class LobbyPanel : MonoBehaviour
         if (success)
         {
             ClientLobbyPanel.gameObject.SetActive(true);
+            JoinLobbyPanel.gameObject.SetActive(false);
         }
         
+        else return;
+    }
+    public void OnHandleCreateLobby(bool success)
+    {
+        if (success)
+        {
+            CreateLobbyPanel.gameObject.SetActive(false);
+            HostLobbyPanel.gameObject.SetActive(true);
+        }
+
         else return;
     }
 }

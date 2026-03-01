@@ -1,21 +1,11 @@
 using Unity.Netcode;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class StartGame : NetworkBehaviour
+public class StartGame : MonoBehaviour
 {
-    LobbyManager LobbyManager;
-
-    void Start()
+    public void Game()
     {
-        //LobbyManager = FindFirstObjectByType<LobbyManager>();
-        LobbyManager = GetComponent<LobbyManager>();
-    }
-
-    [ServerRpc]
-    public void StartGameServerRpc()
-    {
-        if (!IsServer) return;
-
-        NetworkManager.SceneManager.LoadScene("Dock Thing", LoadSceneMode.Single);
+        NetworkManager.Singleton.SceneManager.LoadScene("SampleScene", LoadSceneMode.Single);
     }
 }

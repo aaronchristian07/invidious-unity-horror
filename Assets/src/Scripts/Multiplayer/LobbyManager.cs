@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using Unity.Netcode;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies;
@@ -104,9 +105,13 @@ public class LobbyManager : MonoBehaviour
         // cannot create lobby if in one already
         if (lobby != null) return;
 
+        bool success = false;
+
         try
         {
             roomName = RoomNameField.text;
+            if (roomName == "") return;
+
             lobbyIsPrivate = PrivateCheckbox.activeSelf;
             int maxPlayers = 4;
             CreateLobbyOptions options = new CreateLobbyOptions
@@ -115,13 +120,19 @@ public class LobbyManager : MonoBehaviour
                 Player = GetPlayer()
             };
             lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
+            NetworkManager.Singleton.StartHost();
 
             Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers + " " + username + " " + lobbyIsPrivate);
             OnHandleLobbyLabels(lobby.Name, lobby.LobbyCode);
+            success = true;
         }
-        catch (LobbyServiceException e)
+        catch
         {
-            Debug.Log("error" + e);
+            success = false;
+        }
+        finally
+        {
+            lobbyPanel.OnHandleCreateLobby(success);
         }
     }
 
@@ -154,6 +165,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.QuickJoinLobbyAsync(options);
+            NetworkManager.Singleton.StartClient();
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count);
         }
         catch (LobbyServiceException e)
@@ -171,12 +183,16 @@ public class LobbyManager : MonoBehaviour
         try
         {
             lobbyToJoinCode = LobbyCodeField.text;
+            Debug.Log("to join code " + lobbyToJoinCode);
+            if (lobbyToJoinCode == "") return;
+
             JoinLobbyByCodeOptions options = new JoinLobbyByCodeOptions
             {
                 Player = GetPlayer()
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyToJoinCode, options);
+            NetworkManager.Singleton.StartClient();
             success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by code " + lobbyToJoinCode);
         }
@@ -187,8 +203,6 @@ public class LobbyManager : MonoBehaviour
         }
         finally
         {
-            Debug.Log("success: " + success.ToString());
-            if (!lobbyPanel) Debug.Log("no editor");
             lobbyPanel.OnHandleJoinLobby(success);
         }
     }
@@ -205,6 +219,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyToJoinId, options);
+            NetworkManager.Singleton.StartClient();
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by ID " + lobbyToJoinId);
         }
         catch (LobbyServiceException e)

@@ -25,6 +25,7 @@ public class ExorcistController : NetworkBehaviour
     private float y_velocity, currentSpeed, lookSenstivity, lookLimit;
 
     //private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
+    private bool gravityEnabled;
     private LocalTransform localTransform;
 
     public override void OnNetworkSpawn()
@@ -55,7 +56,7 @@ public class ExorcistController : NetworkBehaviour
             });
             entityManager.SetComponentData(entity, new Climber
             {
-                isClimbing = false
+                isClimbing = true
             });
 
             climber = entityManager.GetComponentData<Climber>(entity);
@@ -63,10 +64,11 @@ public class ExorcistController : NetworkBehaviour
         }
         
         firstPersonCamera.gameObject.SetActive(false);
+
+        enabled = false;
+
         if (IsOwner)
         {
-            enabled = true;
-
             if (input != null)
             {
                 input.enabled = true;
@@ -78,14 +80,13 @@ public class ExorcistController : NetworkBehaviour
             animator = GetComponent<Animator>();
             lookSenstivity = 0.1f;
             lookLimit = 89f;
-            //thirdPersonCamera.Priority = 15;
-            //firstPersonCamera.Priority = 5;
             firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
+
+            gravityEnabled = false;
         }
 
         else
         {
-            enabled = false;
 
             if (input != null)
             {
@@ -96,9 +97,16 @@ public class ExorcistController : NetworkBehaviour
         }
     }
 
+    [ClientRpc]
+    public void EnableControllerClientRpc()
+    {
+        enabled = true;
+    }
+
+
     void Update()
     {
-        if (!IsOwner) return;
+        if (!IsOwner || !enabled) return;
 
         ReadData();
         UpdateAnimation();
@@ -113,6 +121,7 @@ public class ExorcistController : NetworkBehaviour
 
     private void LateUpdate()
     {
+        if (!IsOwner || !enabled) return;
         UpdateFirstPersonCamera();
         
     }
@@ -187,10 +196,14 @@ public class ExorcistController : NetworkBehaviour
         rightDirection.Normalize();
 
         RotateCharacter(fwdDirection);
+
+        if (exorcist.IsSwimming || climber.isClimbing) gravityEnabled = false;
+        else gravityEnabled = true;
+
+        if (gravityEnabled) ApplyGravity();
         
         if (!climber.isClimbing)
         {
-            ApplyGravity();
 
             // calculate speed
             float targetSpeed = BaseSpeed;
@@ -250,6 +263,7 @@ public class ExorcistController : NetworkBehaviour
 
     void ApplyGravity()
     {
+        Debug.Log("gravity");
         if (charController.isGrounded && y_velocity < 0)
         {
             y_velocity = -1f;
@@ -283,24 +297,11 @@ public class ExorcistController : NetworkBehaviour
                 thirdPersonCamera.gameObject.SetActive(false);
                 firstPersonCamera.gameObject.SetActive(true);
                 
-                // idea: have the just-activated camera look at the last direction
-                //firstPersonCamera.transform.rotation = Quaternion.Euler(
-                //    thirdPersonCamera.transform.rotation.y,
-                //    thirdPersonCamera.transform.rotation.x,
-                //    0f
-                //);
             }
             else
             {
                 thirdPersonCamera.gameObject.SetActive(true);
                 firstPersonCamera.gameObject.SetActive(false);
-
-                // idea: have the just-activated camera look at the last direction
-                //thirdPersonCamera.transform.rotation = Quaternion.Euler(
-                //    firstPersonCamera.transform.rotation.y,
-                //    firstPersonCamera.transform.rotation.x,
-                //    0f
-                //);
             }
         }
     }
@@ -396,4 +397,5 @@ public class ExorcistController : NetworkBehaviour
     {
         exorcistStates.Value = exorcist;
     }
+
 }
