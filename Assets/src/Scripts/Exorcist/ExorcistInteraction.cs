@@ -1,5 +1,4 @@
 using Unity.Cinemachine;
-using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,13 +11,13 @@ public class ExorcistInteraction : NetworkBehaviour
 
     private ExorcistInventory inventory;
     [SerializeField] private CinemachineCamera cam;
-    private ExorcistController controller;
+    //private ExorcistController controller;
     private RaycastHit hit;
 
     void Start()
     {
         inventory = GetComponent<ExorcistInventory>();
-        controller = GetComponent<ExorcistController>();
+        //controller = GetComponent<ExorcistController>();
     }
 
     public void PickupItem(InputAction.CallbackContext ctx)
@@ -46,7 +45,7 @@ public class ExorcistInteraction : NetworkBehaviour
         {
             Debug.Log("item: " + item.ToString());
             Debug.Log(inventory.ToString());
-            bool success = inventory.HoldItem(item);
+            bool success = inventory.HoldItem(netObjId);
             if (success)
             {
                 item.OnPickedUp(PlayerNetworkObject);
@@ -67,11 +66,15 @@ public class ExorcistInteraction : NetworkBehaviour
     [ServerRpc]
     private void ThrowItemServerRpc()
     {
-        Item item = inventory.GetHeldItem();
+        ulong itemNetObjId = inventory.GetHeldItem();
 
-        if (item != null && item != inventory.Torch)
+        if (itemNetObjId != 0 && itemNetObjId != inventory.Torch.NetworkObjectId)
         {
             inventory.RemoveHeldItem();
+
+
+            NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemNetObjId];
+            Item item = netObj.GetComponent<Item>();
             item.OnThrown(PlayerNetworkObject);
             //controller.SetHoldingItem(false);
         }

@@ -27,6 +27,7 @@ public partial struct ClimbDetectionSystem : ISystem
                     break;
                 }
             }
+            //Debug.Log("system " + nearLadder + " " + exorcist.ValueRO.IsHoldingItem);
             climber.ValueRW.isClimbing = nearLadder && !(exorcist.ValueRO.IsHoldingItem);
             //Debug.Log("system " + climber.ValueRW.isClimbing);
         }

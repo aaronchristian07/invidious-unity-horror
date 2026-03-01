@@ -1,7 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public class Item : MonoBehaviour
+public class Item : NetworkBehaviour, INetworkSerializeByMemcpy
 {
     Rigidbody rb;
     BoxCollider _collider;
