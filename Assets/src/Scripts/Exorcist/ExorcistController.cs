@@ -101,6 +101,7 @@ public class ExorcistController : NetworkBehaviour
     public void EnableControllerClientRpc()
     {
         enabled = true;
+        transform.position = new Vector3(27, 11, 39);  // hard code for spawnpoint
     }
 
 

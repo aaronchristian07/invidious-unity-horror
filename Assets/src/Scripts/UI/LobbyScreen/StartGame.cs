@@ -6,6 +6,6 @@ public class StartGame : MonoBehaviour
 {
     public void Game()
     {
-        NetworkManager.Singleton.SceneManager.LoadScene("SampleScene", LoadSceneMode.Single);
+        NetworkManager.Singleton.SceneManager.LoadScene("GameScene", LoadSceneMode.Single);
     }
 }
