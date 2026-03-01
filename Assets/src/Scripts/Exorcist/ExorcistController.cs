@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 public class ExorcistController : NetworkBehaviour
 {
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
-    [SerializeField] private CinemachineCamera cam;
+    [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
     private Exorcist exorcist;
     public NetworkVariable<Exorcist> exorcistStates = new NetworkVariable<Exorcist>(
         default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server
@@ -18,12 +18,11 @@ public class ExorcistController : NetworkBehaviour
     private EntityManager entityManager;
 
     private CharacterController charController;
-    //private Camera cam;
     private Animator animator;
 
-    private Vector2 inputDirection;
+    private Vector2 inputDirection, inputLook, firstPersonCameraRotation, playerTargetRotation;
     private Vector3 moveDirection, velocity;
-    private float y_velocity, currentSpeed;
+    private float y_velocity, currentSpeed, lookSenstivity, lookLimit;
 
     //private bool isCrouching, isSprinting, isSwimming, isHoldingItem;
     private LocalTransform localTransform;
@@ -62,7 +61,8 @@ public class ExorcistController : NetworkBehaviour
             climber = entityManager.GetComponentData<Climber>(entity);
             localTransform = entityManager.GetComponentData<LocalTransform>(entity);
         }
-
+        
+        firstPersonCamera.gameObject.SetActive(false);
         if (IsOwner)
         {
             enabled = true;
@@ -73,9 +73,14 @@ public class ExorcistController : NetworkBehaviour
 
             }
 
-            cam.gameObject.SetActive(true);
+            thirdPersonCamera.gameObject.SetActive(true);
             charController = gameObject.GetComponent<CharacterController>();
             animator = GetComponent<Animator>();
+            lookSenstivity = 0.1f;
+            lookLimit = 89f;
+            //thirdPersonCamera.Priority = 15;
+            //firstPersonCamera.Priority = 5;
+            firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
         }
 
         else
@@ -87,7 +92,7 @@ public class ExorcistController : NetworkBehaviour
                 input.enabled = false;
             }
 
-            cam.gameObject.SetActive(false);
+            thirdPersonCamera.gameObject.SetActive(false);
         }
     }
 
@@ -104,6 +109,25 @@ public class ExorcistController : NetworkBehaviour
 
         localTransform.Position = transform.position;
         entityManager.SetComponentData(entity, localTransform);
+    }
+
+    private void LateUpdate()
+    {
+        UpdateFirstPersonCamera();
+        
+    }
+
+    private void UpdateFirstPersonCamera()
+    {
+        if (firstPersonCamera == null || isThirdPerson()) return;
+
+        firstPersonCameraRotation.x += inputLook.x * lookSenstivity;
+        firstPersonCameraRotation.y = Mathf.Clamp(firstPersonCameraRotation.y - inputLook.y * lookSenstivity, -lookLimit, lookLimit);
+        
+        playerTargetRotation.x += inputLook.x * lookSenstivity;
+        transform.rotation = Quaternion.Euler(0f, playerTargetRotation.x, 0f);
+        
+        firstPersonCamera.transform.rotation = Quaternion.Euler(firstPersonCameraRotation.y, firstPersonCameraRotation.x, 0f);
     }
 
     private void UpdateData()
@@ -143,8 +167,20 @@ public class ExorcistController : NetworkBehaviour
     void MoveCharacter()
     {
         // obtain move direction
-        Vector3 fwdDirection = cam.transform.forward;
-        Vector3 rightDirection = cam.transform.right;
+        Vector3 fwdDirection;
+        Vector3 rightDirection;
+        
+        if (isThirdPerson())
+        {
+            fwdDirection = thirdPersonCamera.transform.forward;
+            rightDirection = thirdPersonCamera.transform.right;
+        }
+        else
+        {
+            fwdDirection = firstPersonCamera.transform.forward;
+            rightDirection = firstPersonCamera.transform.right;
+        }
+
         fwdDirection.y = 0;
         rightDirection.y = 0;
         fwdDirection.Normalize();
@@ -236,6 +272,44 @@ public class ExorcistController : NetworkBehaviour
         );
     }
 
+    public void ToggleCamera(InputAction.CallbackContext ctx)
+    {
+        if (ctx.started && IsOwner)
+        {
+            Debug.Log("toggle camera");
+
+            if (isThirdPerson())
+            {
+                thirdPersonCamera.gameObject.SetActive(false);
+                firstPersonCamera.gameObject.SetActive(true);
+                
+                // idea: have the just-activated camera look at the last direction
+                //firstPersonCamera.transform.rotation = Quaternion.Euler(
+                //    thirdPersonCamera.transform.rotation.y,
+                //    thirdPersonCamera.transform.rotation.x,
+                //    0f
+                //);
+            }
+            else
+            {
+                thirdPersonCamera.gameObject.SetActive(true);
+                firstPersonCamera.gameObject.SetActive(false);
+
+                // idea: have the just-activated camera look at the last direction
+                //thirdPersonCamera.transform.rotation = Quaternion.Euler(
+                //    firstPersonCamera.transform.rotation.y,
+                //    firstPersonCamera.transform.rotation.x,
+                //    0f
+                //);
+            }
+        }
+    }
+
+    private bool isThirdPerson()
+    {
+        return thirdPersonCamera.gameObject.activeSelf;
+    }
+
     public void Move(InputAction.CallbackContext ctx)
     {
         inputDirection = ctx.ReadValue<Vector2>();
@@ -274,6 +348,13 @@ public class ExorcistController : NetworkBehaviour
             !exorcist.IsSprinting
         );
         SetStates(crouching: isCrouching);
+    }
+
+    public void OnLook(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner) return;
+
+        inputLook = ctx.ReadValue<Vector2>();
     }
 
     public void SetSwimming(bool value)
