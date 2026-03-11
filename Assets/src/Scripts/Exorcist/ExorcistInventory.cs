@@ -33,7 +33,7 @@ public class ExorcistInventory : NetworkBehaviour
         if (!inventory.Occupied0)
         {
             EditInventory(itemNetObjId, 0, true);
-            controller.SetStates(holdingItem: true);
+            controller.SetHoldingItem(true);
             Debug.Log("hold true");
             return true;
         }
@@ -50,7 +50,7 @@ public class ExorcistInventory : NetworkBehaviour
 
             if (isHoldingTorch()) Torch.OnKeptInInventory();
             EditInventory(0, 0, false);
-            controller.SetStates(holdingItem: false);
+            controller.SetHoldingItem(false);
         }
     }
 
