@@ -109,6 +109,7 @@ public class ExorcistController : NetworkBehaviour
         if (!IsOwner || !enabled) return;
 
         ReadData();
+        if (climber.isClimbing) SetStates(swimming: false);
         UpdateAnimation();
         MoveCharacter();
 
@@ -165,6 +166,12 @@ public class ExorcistController : NetworkBehaviour
     {   
         animator.SetFloat("moveX", inputDirection.x);
         animator.SetFloat("moveY", inputDirection.y);
+        animator.SetBool("isSwimming", exorcist.IsSwimming);
+        animator.SetBool("isClimbing", climber.isClimbing);
+        if (climber.isClimbing)
+        {
+            animator.SetBool("isSwimming", false);
+        }
 
         float animatorSpeed;
         if (exorcist.IsSprinting) animatorSpeed = 1;
@@ -323,6 +330,7 @@ public class ExorcistController : NetworkBehaviour
         if (charController.isGrounded && ctx.started)
         {
             // v2 = u2 - 2gh
+            Debug.Log("IsSwimming " + exorcist.IsSwimming);
             y_velocity += Mathf.Sqrt(2 * Mathf.Abs(Physics.gravity.y) * JumpPower);
             moveDirection.y = y_velocity;
         }
@@ -346,7 +354,8 @@ public class ExorcistController : NetworkBehaviour
         if (!IsOwner) return;
         bool isCrouching = (
             (ctx.started || ctx.performed) &&
-            !exorcist.IsSprinting
+            !exorcist.IsSprinting &&
+            !exorcist.IsSwimming
         );
         SetStates(crouching: isCrouching);
     }
@@ -362,6 +371,10 @@ public class ExorcistController : NetworkBehaviour
     {
         bool isSwimming = value;
         SetStates(swimming: isSwimming);
+        if (value == false)
+        {
+            Debug.Log("set swim to false");
+        }
     }
 
     public void SetHoldingItem(bool value)

@@ -10,4 +10,3 @@ public class StartGame : MonoBehaviour
         NetworkManager.Singleton.SceneManager.LoadScene("GameScene", LoadSceneMode.Single);
     }
 }
-
