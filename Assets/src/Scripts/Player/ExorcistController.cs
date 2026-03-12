@@ -1,27 +1,28 @@
 using Unity.Cinemachine;
 using Unity.Entities;
-using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ExorcistController : NetworkBehaviour
+public class ExorcistController : Controller, IExtraMovable, IHoldable
 {
-    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
+    //[SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
     private Exorcist _exorcist;
     private Climber _climber;
-    public Entity entity { get; private set; }
-    private EntityManager entityManager;
+    //public Entity entity { get; private set; }
+    //private EntityManager entityManager;
 
-    private CharacterController charController;
-    private Animator animator;
+    //private CharacterController charController;
+    //private Animator animator;
 
-    private Vector2 inputDirection, inputLook, firstPersonCameraRotation, playerTargetRotation;
-    private Vector3 moveDirection, velocity;
-    private float y_velocity, currentSpeed, lookSenstivity, lookLimit;
+    //private Vector2 inputDirection, inputLook, firstPersonCameraRotation, playerTargetRotation;
+    private Vector2 firstPersonCameraRotation, playerTargetRotation;
+    //private Vector3 moveDirection, velocity;
+    //private float y_velocity, currentSpeed, lookSenstivity, lookLimit;
+    private float lookSenstivity, lookLimit;
 
-    private bool gravityEnabled;
+    //private bool gravityEnabled;
     private LocalTransform localTransform;
 
     public override void OnNetworkSpawn()
@@ -88,11 +89,11 @@ public class ExorcistController : NetworkBehaviour
         }
     }
 
-    [ClientRpc]
-    public void EnableControllerClientRpc()
-    {
-        enabled = true;
-    }
+    //[ClientRpc]
+    //public new void EnableControllerClientRpc()
+    //{
+    //    enabled = true;
+    //}
 
 
     void Update()
@@ -131,7 +132,7 @@ public class ExorcistController : NetworkBehaviour
         firstPersonCamera.transform.rotation = Quaternion.Euler(firstPersonCameraRotation.y, firstPersonCameraRotation.x, 0f);
     }
 
-    private void UpdateData()
+    protected override void UpdateData()
     {
         //Exorcist newStates = exorcistStates.Value;
         
@@ -146,14 +147,14 @@ public class ExorcistController : NetworkBehaviour
         localTransform.Position = transform.position;
     }
 
-    private void ReadData()
+    protected override void ReadData()
     {
         //exorcist = entityManager.GetComponentData<Exorcist>(entity);
         //exorcistStates.Value = exorcist;
         _climber = entityManager.GetComponentData<Climber>(entity);
     }
 
-    private void UpdateAnimation()
+    protected override void UpdateAnimation()
     {   
         animator.SetFloat("moveX", inputDirection.x);
         animator.SetFloat("moveY", inputDirection.y);
@@ -171,7 +172,7 @@ public class ExorcistController : NetworkBehaviour
         animator.SetFloat("animatorSpeed", animatorSpeed);  // idle || walk || sprint
     }
 
-    void MoveCharacter()
+    public override void MoveCharacter()
     {
         // obtain move direction
         Vector3 fwdDirection;
@@ -259,30 +260,30 @@ public class ExorcistController : NetworkBehaviour
         charController.Move(velocity * Time.deltaTime);
     }
 
-    void ApplyGravity()
-    {
-        Debug.Log("gravity");
-        if (charController.isGrounded && y_velocity < 0)
-        {
-            y_velocity = -1f;
-        }
-        else
-        {
-            y_velocity += Physics.gravity.y * Time.deltaTime;
-        }
+    //void ApplyGravity()
+    //{
+    //    Debug.Log("gravity");
+    //    if (charController.isGrounded && y_velocity < 0)
+    //    {
+    //        y_velocity = -1f;
+    //    }
+    //    else
+    //    {
+    //        y_velocity += Physics.gravity.y * Time.deltaTime;
+    //    }
 
-        moveDirection.y = y_velocity;
-    }
+    //    moveDirection.y = y_velocity;
+    //}
 
-    void RotateCharacter(Vector3 fwdDirection)
-    {
-        Quaternion after = Quaternion.LookRotation(fwdDirection);
-        transform.rotation = Quaternion.Slerp(
-            transform.rotation,
-            after,
-            10f * Time.deltaTime
-        );
-    }
+    //void RotateCharacter(Vector3 fwdDirection)
+    //{
+    //    Quaternion after = Quaternion.LookRotation(fwdDirection);
+    //    transform.rotation = Quaternion.Slerp(
+    //        transform.rotation,
+    //        after,
+    //        10f * Time.deltaTime
+    //    );
+    //}
 
     public void ToggleCamera(InputAction.CallbackContext ctx)
     {
@@ -309,10 +310,10 @@ public class ExorcistController : NetworkBehaviour
         return thirdPersonCamera.gameObject.activeSelf;
     }
 
-    public void Move(InputAction.CallbackContext ctx)
-    {
-        inputDirection = ctx.ReadValue<Vector2>();
-    }
+    //protected void Move(InputAction.CallbackContext ctx)
+    //{
+    //    inputDirection = ctx.ReadValue<Vector2>();
+    //}
 
     public void Jump(InputAction.CallbackContext ctx)
     {

@@ -1,0 +1,65 @@
+using Unity.Entities;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public abstract class Controller : NetworkBehaviour, IMovable
+{
+    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
+    protected Entity entity;
+    protected EntityManager entityManager;
+
+    protected CharacterController charController;
+    protected Animator animator;
+
+    protected Vector2 inputDirection, inputLook;
+    protected Vector3 moveDirection, velocity;
+    protected float y_velocity, currentSpeed;
+
+    protected bool gravityEnabled;
+
+
+    [ClientRpc]
+    public void EnableControllerClientRpc()
+    {
+        enabled = true;
+    }
+
+    protected abstract void UpdateData();
+
+    protected abstract void ReadData();
+
+    protected abstract void UpdateAnimation();
+
+    public abstract void MoveCharacter();
+    
+    protected void ApplyGravity()
+    {
+        if (charController.isGrounded && y_velocity < 0)
+        {
+            y_velocity = -1f;
+        }
+        else
+        {
+            y_velocity += Physics.gravity.y * Time.deltaTime;
+        }
+
+        moveDirection.y = y_velocity;
+    }
+
+    protected void RotateCharacter(Vector3 fwdDirection)
+    {
+        Quaternion after = Quaternion.LookRotation(fwdDirection);
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            after,
+            10f * Time.deltaTime
+        );
+    }
+
+    public void Move(InputAction.CallbackContext ctx)
+    {
+        inputDirection = ctx.ReadValue<Vector2>();
+    }
+
+}
