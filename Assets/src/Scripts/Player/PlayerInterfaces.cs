@@ -5,6 +5,7 @@ public interface IMovable
 {
     void Move(InputAction.CallbackContext ctx);
     void MoveCharacter();
+    void SetMoving(bool moving);
 }
 
 public interface IExtraMovable

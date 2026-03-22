@@ -4,12 +4,14 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ExorcistController : Controller, IExtraMovable, IHoldable
+public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmable
 {
     //[SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
     private Exorcist _exorcist;
-    private Climber _climber;
+    //private UniversalMisc _misc;
+    [SerializeField] private Climber _climber;
+    [SerializeField] private Swimmer _swimmer;
     //public Entity entity { get; private set; }
     //private EntityManager entityManager;
 
@@ -35,23 +37,38 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
         if (IsOwner || IsServer)
         {
             entity = entityManager.CreateEntity(
+                typeof(UniversalMisc),
                 typeof(Exorcist),
                 typeof(Climber),
+                typeof(Swimmer),
                 typeof(LocalTransform)
             );
+            entityManager.SetComponentData(entity, new UniversalMisc
+            {
+                Health = 100f,
+                MaxHealth = 100f,
+                IsMoving = false
+            });
             entityManager.SetComponentData(entity, new Exorcist
             {
                 IsCrouching = false,
                 IsSprinting = false,
                 IsHoldingItem = false,
-                IsSwimming = false
             });
             entityManager.SetComponentData(entity, new Climber
             {
-                isClimbing = true
+                isClimbing = false
+            });
+            entityManager.SetComponentData(entity, new Swimmer
+            {
+                SwimmingSpeedMultiplier = 0.8f,
+                Breath = 50f,
+                MaxBreath = 50f,
+                IsSwimming = false
             });
 
             _climber = entityManager.GetComponentData<Climber>(entity);
+            _swimmer = entityManager.GetComponentData<Swimmer>(entity);
             localTransform = entityManager.GetComponentData<LocalTransform>(entity);
         }
 
@@ -102,11 +119,9 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
 
         ReadData();
         if (_climber.isClimbing) SetSwimming(false);
-        UpdateAnimation();
         MoveCharacter();
+        UpdateAnimation();
 
-        //UpdateData()
-        //entityManager.SetComponentData(entity, exorcistStates.Value);
 
         localTransform.Position = transform.position;
         entityManager.SetComponentData(entity, localTransform);
@@ -116,7 +131,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
     {
         if (!IsOwner || !enabled) return;
         UpdateFirstPersonCamera();
-        
+
     }
 
     private void UpdateFirstPersonCamera()
@@ -125,41 +140,37 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
 
         firstPersonCameraRotation.x += inputLook.x * lookSenstivity;
         firstPersonCameraRotation.y = Mathf.Clamp(firstPersonCameraRotation.y - inputLook.y * lookSenstivity, -lookLimit, lookLimit);
-        
+
         playerTargetRotation.x += inputLook.x * lookSenstivity;
         transform.rotation = Quaternion.Euler(0f, playerTargetRotation.x, 0f);
-        
+
         firstPersonCamera.transform.rotation = Quaternion.Euler(firstPersonCameraRotation.y, firstPersonCameraRotation.x, 0f);
     }
 
     protected override void UpdateData()
     {
-        //Exorcist newStates = exorcistStates.Value;
-        
-        //newStates.IsSprinting = isSprinting;
-        //newStates.IsCrouching = isCrouching;
-        //newStates.IsHoldingItem = isHoldingItem;
-        //newStates.IsSwimming = isSwimming;
-        
-        //exorcistStates.Value = newStates;
-        //exorcist = newStates;
-
+        entityManager.SetComponentData(entity, _misc);
+        entityManager.SetComponentData(entity, _climber);
+        entityManager.SetComponentData(entity, _swimmer);
         localTransform.Position = transform.position;
+        entityManager.SetComponentData(entity, localTransform);
     }
 
     protected override void ReadData()
     {
-        //exorcist = entityManager.GetComponentData<Exorcist>(entity);
-        //exorcistStates.Value = exorcist;
         _climber = entityManager.GetComponentData<Climber>(entity);
+        _swimmer = entityManager.GetComponentData<Swimmer>(entity);
+
+        Debug.Log("read climbing is " + _climber.isClimbing);
+        Debug.Log("read swimming is " + _swimmer.IsSwimming);
     }
 
     protected override void UpdateAnimation()
-    {   
+    {
         animator.SetFloat("moveX", inputDirection.x);
         animator.SetFloat("moveY", inputDirection.y);
-        animator.SetBool("isSwimming", _exorcist.IsSwimming);
         animator.SetBool("isClimbing", _climber.isClimbing);
+        animator.SetBool("isSwimming", _swimmer.IsSwimming);
         if (_climber.isClimbing)
         {
             animator.SetBool("isSwimming", false);
@@ -177,7 +188,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
         // obtain move direction
         Vector3 fwdDirection;
         Vector3 rightDirection;
-        
+
         if (isThirdPerson())
         {
             fwdDirection = thirdPersonCamera.transform.forward;
@@ -196,11 +207,11 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
 
         RotateCharacter(fwdDirection);
 
-        if (_exorcist.IsSwimming || _climber.isClimbing) gravityEnabled = false;
+        if (_swimmer.IsSwimming || _climber.isClimbing) gravityEnabled = false;
         else gravityEnabled = true;
 
         if (gravityEnabled) ApplyGravity();
-        
+
         if (!_climber.isClimbing)
         {
 
@@ -216,9 +227,9 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
                 Debug.Log("crouching");
                 targetSpeed = BaseSpeed * CrouchMultiplier;
             }
-            else if (_exorcist.IsSwimming)
+            else if (_swimmer.IsSwimming)
             {
-                targetSpeed = BaseSpeed * SwimmingMultiplier;
+                targetSpeed = BaseSpeed * _swimmer.SwimmingSpeedMultiplier;
             }
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, Acceleration * Time.deltaTime);
 
@@ -238,7 +249,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
                     y_velocity = BaseSpeed / 2;
                 }
                 else
-                {   
+                {
                     y_velocity = -(BaseSpeed / 2);
                     if (charController.isGrounded)
                     {
@@ -259,32 +270,6 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
 
         charController.Move(velocity * Time.deltaTime);
     }
-
-    //void ApplyGravity()
-    //{
-    //    Debug.Log("gravity");
-    //    if (charController.isGrounded && y_velocity < 0)
-    //    {
-    //        y_velocity = -1f;
-    //    }
-    //    else
-    //    {
-    //        y_velocity += Physics.gravity.y * Time.deltaTime;
-    //    }
-
-    //    moveDirection.y = y_velocity;
-    //}
-
-    //void RotateCharacter(Vector3 fwdDirection)
-    //{
-    //    Quaternion after = Quaternion.LookRotation(fwdDirection);
-    //    transform.rotation = Quaternion.Slerp(
-    //        transform.rotation,
-    //        after,
-    //        10f * Time.deltaTime
-    //    );
-    //}
-
     public void ToggleCamera(InputAction.CallbackContext ctx)
     {
         if (ctx.started && IsOwner)
@@ -295,7 +280,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
             {
                 thirdPersonCamera.gameObject.SetActive(false);
                 firstPersonCamera.gameObject.SetActive(true);
-                
+
             }
             else
             {
@@ -318,11 +303,11 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
     public void Jump(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
-        if (_exorcist.IsSwimming || _exorcist.IsCrouching) return;
+        if (_swimmer.IsSwimming || _exorcist.IsCrouching) return;
         if (charController.isGrounded && ctx.started)
         {
             // v2 = u2 - 2gh
-            Debug.Log("IsSwimming " + _exorcist.IsSwimming);
+            Debug.Log("IsSwimming " + _swimmer.IsSwimming);
             y_velocity += Mathf.Sqrt(2 * Mathf.Abs(Physics.gravity.y) * JumpPower);
             moveDirection.y = y_velocity;
         }
@@ -338,7 +323,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
             !_exorcist.IsCrouching &&
             !_exorcist.IsHoldingItem
         );
-        SetSprinting( isSprinting );
+        SetSprinting(isSprinting);
     }
 
     public void Crouch(InputAction.CallbackContext ctx)
@@ -347,7 +332,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
         bool isCrouching = (
             (ctx.started || ctx.performed) &&
             !_exorcist.IsSprinting &&
-            !_exorcist.IsSwimming
+            !_swimmer.IsSwimming
         );
         SetCrouching(isCrouching);
     }
@@ -362,20 +347,31 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable
     public void SetSprinting(bool value)
     {
         _exorcist.IsSprinting = value;
+        UpdateData();
     }
 
     public void SetCrouching(bool value)
     {
-        _exorcist.IsCrouching= value;
+        _exorcist.IsCrouching = value;
+        UpdateData();
     }
 
     public void SetSwimming(bool value)
     {
-        _exorcist.IsSwimming = value;
+        _swimmer.IsSwimming = value;
+        Debug.Log("set swimming to " + value);
+
+        UpdateData();
     }
 
     public void SetHoldingItem(bool value)
     {
         _exorcist.IsHoldingItem = value;
+        UpdateData();
+    }
+
+    public void Swim(InputAction.CallbackContext ctx)
+    {
+        throw new System.NotImplementedException();
     }
 }

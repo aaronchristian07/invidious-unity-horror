@@ -1,3 +1,4 @@
+using System;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
@@ -5,9 +6,11 @@ using UnityEngine.InputSystem;
 
 public abstract class Controller : NetworkBehaviour, IMovable
 {
-    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
+    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier;
     protected Entity entity;
     protected EntityManager entityManager;
+
+    protected UniversalMisc _misc;
 
     protected CharacterController charController;
     protected Animator animator;
@@ -60,6 +63,11 @@ public abstract class Controller : NetworkBehaviour, IMovable
     public void Move(InputAction.CallbackContext ctx)
     {
         inputDirection = ctx.ReadValue<Vector2>();
+        SetMoving(inputDirection != Vector2.zero);
     }
-
+    public void SetMoving(bool moving)
+    {
+        _misc.IsMoving = moving;
+        UpdateData();
+    }
 }
