@@ -11,8 +11,6 @@ public class ExorcistHUD : MonoBehaviour
 
     private EntityManager _entityManager;
     private Entity _playerEntity;
-    private bool _isInitialized = false;
-
 
     UniversalMisc _misc;
     Swimmer _swimmer;
@@ -22,16 +20,12 @@ public class ExorcistHUD : MonoBehaviour
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
         
         if (breathCanvasGroup != null) breathCanvasGroup.alpha = 0;
+
+        InitializePlayerLink();
     }
 
     void Update()
     {
-        if (!_isInitialized)
-        {
-            InitializePlayerLink();
-            return;
-        }
-
         if (!_entityManager.Exists(_playerEntity)) return;
 
         ReadData();
@@ -47,11 +41,12 @@ public class ExorcistHUD : MonoBehaviour
 
     private void InitializePlayerLink()
     {
-        var query = _entityManager.CreateEntityQuery(typeof(Exorcist), typeof(UniversalMisc), typeof(Swimmer));
+        var query = _entityManager.CreateEntityQuery(
+            typeof(Exorcist), typeof(UniversalMisc), typeof(Swimmer)
+        );
         if (query.CalculateEntityCount() > 0)
         {
             _playerEntity = query.GetSingletonEntity();
-            _isInitialized = true;
         }
     }
 

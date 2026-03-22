@@ -133,6 +133,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     protected override void UpdateData()
     {
         entityManager.SetComponentData(entity, _misc);
+        entityManager.SetComponentData(entity, _exorcist);
         entityManager.SetComponentData(entity, _climber);
         entityManager.SetComponentData(entity, _swimmer);
         localTransform.Position = transform.position;
@@ -339,8 +340,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void SetHoldingItem(bool value)
     {
-        if (_misc.Health <= 1f) _exorcist.IsHoldingItem = false;
-        else _exorcist.IsHoldingItem = value;
+        _exorcist.IsHoldingItem = value;
         UpdateData();
     }
 

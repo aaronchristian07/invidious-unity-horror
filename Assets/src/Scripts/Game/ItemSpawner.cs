@@ -1,43 +1,44 @@
 using Unity.Netcode;
 using UnityEngine;
+using System.Collections.Generic;
 
 public class ItemSpawner : NetworkBehaviour
 {
-    [SerializeField] GameObject ItemPrefab;
-
-    public enum BanishmentItem
-    {
-        bamboo,
-        //kelorLeaf,
-        //bananaLeaf,
-        //ironChain,
-        //salt,
-        //garlic,
-        //scissors,
-        //fish,
-        //needle,
-        //marble,
-        knife
-    }
-
+    [SerializeField] private List<GameObject> itemPrefabs;
 
     private int numberOfItems;
 
-    private void Start()
+    public override void OnNetworkSpawn()
     {
-        numberOfItems = Random.Range(5, 10);
+        if (!IsServer) return;
+
+        numberOfItems = Random.Range(5, 11);  // 5-10
+        SpawnItems();
     }
 
     public void SpawnItems()
     {
-        Debug.Log("start spawm");
         for (int i = 0; i < numberOfItems; i++)
         {
-            Vector3 randomSpawnPosition = new Vector3(Random.Range(6, 8), Random.Range(5, 7), Random.Range(49, 51));
-            GameObject spawnedItemTransform = Instantiate(ItemPrefab, randomSpawnPosition, Quaternion.identity);
-            spawnedItemTransform.GetComponent<NetworkObject>().Spawn(true);
+            GameObject prefabToSpawn = itemPrefabs[Random.Range(0, itemPrefabs.Count)];
 
-            Debug.Log("spawned " + i);
+            Vector3 randomSpawnPosition = new Vector3(
+                Random.Range(6f, 8f),
+                Random.Range(5f, 7f),
+                Random.Range(49f, 51f)
+            );
+
+            GameObject spawnedItem = Instantiate(prefabToSpawn, randomSpawnPosition, Quaternion.identity);
+            
+            NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
+            if (netObj != null)
+            {
+                netObj.Spawn(true);
+            }
+            else
+            {
+                Debug.LogError("no net obj");
+            }
         }
     }
 }

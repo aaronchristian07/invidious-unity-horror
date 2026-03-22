@@ -9,7 +9,7 @@ public class ExorcistInventory : NetworkBehaviour
     );
     private Inventory inventory;
 
-    private ExorcistController controller;
+    private ExorcistController _exoController;
     [SerializeField] public Item Torch;
     [SerializeField] Transform HandHoldItem;
     
@@ -20,7 +20,7 @@ public class ExorcistInventory : NetworkBehaviour
             inventory = newInventory;
         };
 
-        controller = GetComponent<ExorcistController>();
+        _exoController = GetComponent<ExorcistController>();
     }
 
     void Start()
@@ -33,12 +33,10 @@ public class ExorcistInventory : NetworkBehaviour
         if (!inventory.Occupied0)
         {
             EditInventory(itemNetObjId, 0, true);
-            controller.SetHoldingItem(true);
-            Debug.Log("hold true");
+            _exoController.SetHoldingItem(true);
             return true;
         }
 
-        Debug.Log("hold false");
         return false;
     }
 
@@ -46,11 +44,9 @@ public class ExorcistInventory : NetworkBehaviour
     {
         if (inventory.Occupied0)
         {
-            Debug.Log("remove item");
-
             if (isHoldingTorch()) Torch.OnKeptInInventory();
             EditInventory(0, 0, false);
-            controller.SetHoldingItem(false);
+            _exoController.SetHoldingItem(false);
         }
     }
 
