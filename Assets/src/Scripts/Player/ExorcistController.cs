@@ -145,9 +145,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         _misc = entityManager.GetComponentData<UniversalMisc>(entity);
         _climber = entityManager.GetComponentData<Climber>(entity);
         _swimmer = entityManager.GetComponentData<Swimmer>(entity);
-
-        Debug.Log("read climbing is " + _climber.isClimbing);
-        Debug.Log("read swimming is " + _swimmer.IsSwimming);
     }
 
     protected override void UpdateAnimation()
@@ -161,11 +158,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             animator.SetBool("isSwimming", false);
         }
 
-        float animatorSpeed;
-        if (_exorcist.IsSprinting) animatorSpeed = 1;
-        else if (inputDirection == Vector2.zero) animatorSpeed = 0;
-        else animatorSpeed = 0.5f;
-        animator.SetFloat("animatorSpeed", animatorSpeed);  // idle || walk || sprint
+        //float animatorSpeed;
+        //if (_exorcist.IsSprinting) animatorSpeed = 1;
+        //else if (inputDirection == Vector2.zero) animatorSpeed = 0;
+        //else animatorSpeed = 0.5f;
+        animator.SetFloat("animatorSpeed", currentSpeed);
     }
 
     public override void MoveCharacter()
