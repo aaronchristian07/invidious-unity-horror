@@ -2,7 +2,7 @@ using Unity.Entities;
 
 public struct UniversalMisc : IComponentData
 {
-    public float Health;
-    public float MaxHealth;
+    public int Health;
+    public int MaxHealth;
     public bool IsMoving;
 }

@@ -45,8 +45,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             );
             entityManager.SetComponentData(entity, new UniversalMisc
             {
-                Health = 100f,
-                MaxHealth = 100f,
+                Health = 3,
+                MaxHealth = 3,
                 IsMoving = false,
             });
             entityManager.SetComponentData(entity, new Exorcist
@@ -61,7 +61,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             });
             entityManager.SetComponentData(entity, new Swimmer
             {
-                SwimmingSpeedMultiplier = 0.8f,
+                SwimmingSpeedMultiplier = 0.7f,
                 Breath = 50f,
                 MaxBreath = 50f,
                 IsSwimming = false,
@@ -126,7 +126,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     {
         if (!IsOwner || !enabled) return;
         UpdateFirstPersonCamera();
-
     }
 
     private void UpdateFirstPersonCamera()
@@ -153,6 +152,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     protected override void ReadData()
     {
+        _misc = entityManager.GetComponentData<UniversalMisc>(entity);
         _climber = entityManager.GetComponentData<Climber>(entity);
         _swimmer = entityManager.GetComponentData<Swimmer>(entity);
 

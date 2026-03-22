@@ -3,7 +3,7 @@ using UnityEngine;
 
 public partial struct BreathSystem : ISystem
 {
-    private const float DrownDamagePerSecond = 10f;
+    private const int DrownDamagePerSecond = 1;
     private const float BreathDrain = 15f;
     private const float RegenTime = 5f;
 
