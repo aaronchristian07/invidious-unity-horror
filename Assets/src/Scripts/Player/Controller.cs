@@ -4,7 +4,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public abstract class Controller : NetworkBehaviour, IMovable
+public abstract class Controller : NetworkBehaviour, IMover
 {
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier;
     protected Entity entity;

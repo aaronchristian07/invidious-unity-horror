@@ -6,4 +6,6 @@ public struct Swimmer : IComponentData
     public float Breath;
     public float MaxBreath;
     public bool IsSwimming;
+    public float BreathlessTime;
+    public int WaterVolumeCount;
 }

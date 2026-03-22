@@ -34,12 +34,15 @@ public partial struct BreathSystem : ISystem
                 }
             }
         }
-        else if (!misc.ValueRO.IsMoving)
+        //else if (!swimmer.ValueRW.IsSwimming || !misc.ValueRO.IsMoving)
+        else
         {
             if (swimmer.ValueRW.Breath < swimmer.ValueRW.MaxBreath)
             {
                 float regenRate = swimmer.ValueRO.MaxBreath / RegenTime;
+
                 swimmer.ValueRW.Breath += regenRate * dt;
+                swimmer.ValueRW.BreathlessTime = 0f;
                 Debug.Log("regen breath " + regenRate * dt);
 
                 if (swimmer.ValueRW.Breath >= swimmer.ValueRW.MaxBreath)
@@ -54,10 +57,18 @@ public partial struct BreathSystem : ISystem
 
     private void HandleDrowning(RefRW<Swimmer> swimmer, RefRW<UniversalMisc> misc, float dt)
     {
+        float timer = swimmer.ValueRW.BreathlessTime;
         if (swimmer.ValueRO.Breath <= 0)
         {
-            misc.ValueRW.Health -= DrownDamagePerSecond * dt;
-            Debug.Log("deduct health " + DrownDamagePerSecond * dt);
+            timer += dt;
+            if (timer >= 1f)
+            {
+                misc.ValueRW.Health -= DrownDamagePerSecond;
+                timer -= 1f;
+                Debug.Log("deduct health " + DrownDamagePerSecond);
+            }
+
+            swimmer.ValueRW.BreathlessTime = timer;
         }
 
         misc.ValueRW.Health = Mathf.Clamp(misc.ValueRW.Health, 0, misc.ValueRO.MaxHealth);

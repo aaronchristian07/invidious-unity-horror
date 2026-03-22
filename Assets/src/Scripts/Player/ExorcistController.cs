@@ -4,7 +4,7 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmable
+public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
 {
     //[SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier, SwimmingMultiplier;
     [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
@@ -47,7 +47,7 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmab
             {
                 Health = 100f,
                 MaxHealth = 100f,
-                IsMoving = false
+                IsMoving = false,
             });
             entityManager.SetComponentData(entity, new Exorcist
             {
@@ -57,18 +57,21 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmab
             });
             entityManager.SetComponentData(entity, new Climber
             {
-                isClimbing = false
+                isClimbing = false,
             });
             entityManager.SetComponentData(entity, new Swimmer
             {
                 SwimmingSpeedMultiplier = 0.8f,
                 Breath = 50f,
                 MaxBreath = 50f,
-                IsSwimming = false
+                IsSwimming = false,
+                BreathlessTime = 0f,
+                WaterVolumeCount = 0,
             });
 
-            _climber = entityManager.GetComponentData<Climber>(entity);
-            _swimmer = entityManager.GetComponentData<Swimmer>(entity);
+            //_climber = entityManager.GetComponentData<Climber>(entity);
+            //_swimmer = entityManager.GetComponentData<Swimmer>(entity);
+            ReadData();
             localTransform = entityManager.GetComponentData<LocalTransform>(entity);
         }
 
@@ -106,19 +109,11 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmab
         }
     }
 
-    //[ClientRpc]
-    //public new void EnableControllerClientRpc()
-    //{
-    //    enabled = true;
-    //}
-
-
     void Update()
     {
         if (!IsOwner || !enabled) return;
 
         ReadData();
-        if (_climber.isClimbing) SetSwimming(false);
         MoveCharacter();
         UpdateAnimation();
 
@@ -295,15 +290,9 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmab
         return thirdPersonCamera.gameObject.activeSelf;
     }
 
-    //protected void Move(InputAction.CallbackContext ctx)
-    //{
-    //    inputDirection = ctx.ReadValue<Vector2>();
-    //}
-
     public void Jump(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
-        if (_swimmer.IsSwimming || _exorcist.IsCrouching) return;
+        if (!IsOwner || _swimmer.IsSwimming || _exorcist.IsCrouching) return;
         if (charController.isGrounded && ctx.started)
         {
             // v2 = u2 - 2gh
@@ -358,7 +347,11 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmab
 
     public void SetSwimming(bool value)
     {
-        _swimmer.IsSwimming = value;
+        if (value) _swimmer.WaterVolumeCount++;
+        else _swimmer.WaterVolumeCount--;
+        _swimmer.WaterVolumeCount = Mathf.Max(0, _swimmer.WaterVolumeCount);
+
+        _swimmer.IsSwimming = _swimmer.WaterVolumeCount > 0;
         Debug.Log("set swimming to " + value);
 
         UpdateData();
@@ -374,4 +367,10 @@ public class ExorcistController : Controller, IExtraMovable, IHoldable, ISwimmab
     {
         throw new System.NotImplementedException();
     }
+
+    public void Climb(InputAction.CallbackContext ctx)
+    {
+        throw new System.NotImplementedException();
+    }
+
 }

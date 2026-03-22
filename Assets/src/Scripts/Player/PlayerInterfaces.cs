@@ -1,14 +1,14 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public interface IMovable
+public interface IMover
 {
     void Move(InputAction.CallbackContext ctx);
     void MoveCharacter();
     void SetMoving(bool moving);
 }
 
-public interface IExtraMovable
+public interface IExtraMover
 {
     void Sprint(InputAction.CallbackContext ctx);
     void SetSprinting(bool sprinting);
@@ -17,20 +17,25 @@ public interface IExtraMovable
     void Crouch(InputAction.CallbackContext ctx);
 }
 
+public interface IClimber
+{
+    void Climb(InputAction.CallbackContext ctx);
+    //void SetClimbing(bool climbing);
+    // no SetClimbing since it's handled by ClimbDetectionSystem.cs
+}
 
-public interface ISwimmable
+public interface ISwimmer
 {
     void Swim(InputAction.CallbackContext ctx);
-    //void OnSwim();
     void SetSwimming(bool swimming);
 }
 
-public interface IHoldable
+public interface IHolder
 {
     void SetHoldingItem(bool holding);
 }
 
-public interface IFlyable
+public interface IFlyer
 { // For flying characters
     void Fly();
 }
