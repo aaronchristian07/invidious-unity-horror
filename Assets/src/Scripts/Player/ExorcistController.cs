@@ -15,7 +15,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private Vector2 firstPersonCameraRotation, playerTargetRotation;
     private float lookSenstivity, lookLimit;
 
-    //private bool gravityEnabled;
     private LocalTransform localTransform;
 
     public override void OnNetworkSpawn()
@@ -78,7 +77,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
             thirdPersonCamera.gameObject.SetActive(true);
             charController = gameObject.GetComponent<CharacterController>();
-            animator = GetComponent<Animator>();
+            animatorManager = GetComponent<AnimatorManager>();
             lookSenstivity = 0.1f;
             lookLimit = 89f;
             firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
@@ -149,25 +148,19 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     protected override void UpdateAnimation()
     {
-        animator.SetFloat("moveX", inputDirection.x);
-        animator.SetFloat("moveY", inputDirection.y);
-        animator.SetBool("isClimbing", _climber.IsClimbing);
-        animator.SetBool("isSwimming", _swimmer.IsSwimming);
-        if (_climber.IsClimbing)
-        {
-            animator.SetBool("isSwimming", false);
-        }
-
-        //float animatorSpeed;
-        //if (_exorcist.IsSprinting) animatorSpeed = 1;
-        //else if (inputDirection == Vector2.zero) animatorSpeed = 0;
-        //else animatorSpeed = 0.5f;
-        float animatorSpeed;
-        animatorSpeed = (inputDirection == Vector2.zero) ? 0 : currentSpeed;
-        animator.SetFloat("speed", animatorSpeed);
-        animator.SetInteger("health", _misc.Health);
-        animator.SetBool("isCrouching", _exorcist.IsCrouching);
-        animator.SetBool("isHoldingItem", _exorcist.IsHoldingItem);
+        animatorManager.UpdateAnimations(
+            new AnimatorManager.ExorcistAnimationStatesDto
+            {
+                inputDirection = inputDirection,
+                velocity = velocity,
+                health = _misc.Health,
+                speed = currentSpeed,
+                isCrouching = _exorcist.IsCrouching,
+                isHoldingItem = _exorcist.IsHoldingItem,
+                isClimbing = _climber.IsClimbing,
+                isSwimming = _swimmer.IsSwimming,
+            }
+        );
     }
 
     public override void MoveCharacter()

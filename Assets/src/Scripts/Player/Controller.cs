@@ -13,7 +13,7 @@ public abstract class Controller : NetworkBehaviour, IMover
     protected UniversalMisc _misc;
 
     protected CharacterController charController;
-    protected Animator animator;
+    protected AnimatorManager animatorManager;
 
     protected Vector2 inputDirection, inputLook;
     protected Vector3 moveDirection, velocity;
