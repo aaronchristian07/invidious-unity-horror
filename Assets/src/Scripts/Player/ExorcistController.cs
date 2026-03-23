@@ -48,7 +48,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             });
             entityManager.SetComponentData(entity, new Climber
             {
-                isClimbing = false,
+                IsClimbing = false,
             });
             entityManager.SetComponentData(entity, new Swimmer
             {
@@ -151,9 +151,9 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     {
         animator.SetFloat("moveX", inputDirection.x);
         animator.SetFloat("moveY", inputDirection.y);
-        animator.SetBool("isClimbing", _climber.isClimbing);
+        animator.SetBool("isClimbing", _climber.IsClimbing);
         animator.SetBool("isSwimming", _swimmer.IsSwimming);
-        if (_climber.isClimbing)
+        if (_climber.IsClimbing)
         {
             animator.SetBool("isSwimming", false);
         }
@@ -162,7 +162,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         //if (_exorcist.IsSprinting) animatorSpeed = 1;
         //else if (inputDirection == Vector2.zero) animatorSpeed = 0;
         //else animatorSpeed = 0.5f;
-        animator.SetFloat("animatorSpeed", currentSpeed);
+        float animatorSpeed;
+        animatorSpeed = (inputDirection == Vector2.zero) ? 0 : currentSpeed;
+        animator.SetFloat("speed", animatorSpeed);
+        animator.SetInteger("health", _misc.Health);
+        animator.SetBool("isCrouching", _exorcist.IsCrouching);
+        animator.SetBool("isHoldingItem", _exorcist.IsHoldingItem);
     }
 
     public override void MoveCharacter()
@@ -187,12 +192,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         RotateCharacter(fwdDirection);
 
-        if (_swimmer.IsSwimming || _climber.isClimbing) gravityEnabled = false;
+        if (_swimmer.IsSwimming || _climber.IsClimbing) gravityEnabled = false;
         else gravityEnabled = true;
 
         if (gravityEnabled) ApplyGravity();
 
-        if (!_climber.isClimbing)
+        if (!_climber.IsClimbing)
         {
             // calculate speed
             float targetSpeed = BaseSpeed;
@@ -215,7 +220,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
             velocity = moveDirection * currentSpeed;
         }
-        else if (_climber.isClimbing)
+        else if (_climber.IsClimbing)
         {
             SetSprinting(false);
             if (inputDirection.y != 0)

@@ -26,7 +26,6 @@ public partial struct BreathSystem : ISystem
             if (swimmer.ValueRW.Breath > 0f)
             {
                 swimmer.ValueRW.Breath -= BreathDrain * dt;
-                Debug.Log("deduct breath " + BreathDrain * dt);
 
                 if (swimmer.ValueRW.Breath <= 0f)
                 {
@@ -34,7 +33,6 @@ public partial struct BreathSystem : ISystem
                 }
             }
         }
-        //else if (!swimmer.ValueRW.IsSwimming || !misc.ValueRO.IsMoving)
         else
         {
             if (swimmer.ValueRW.Breath < swimmer.ValueRW.MaxBreath)
@@ -43,7 +41,6 @@ public partial struct BreathSystem : ISystem
 
                 swimmer.ValueRW.Breath += regenRate * dt;
                 swimmer.ValueRW.BreathlessTime = 0f;
-                Debug.Log("regen breath " + regenRate * dt);
 
                 if (swimmer.ValueRW.Breath >= swimmer.ValueRW.MaxBreath)
                 {
@@ -65,7 +62,6 @@ public partial struct BreathSystem : ISystem
             {
                 misc.ValueRW.Health -= DrownDamagePerSecond;
                 timer -= 1f;
-                Debug.Log("deduct health " + DrownDamagePerSecond);
             }
 
             swimmer.ValueRW.BreathlessTime = timer;

@@ -1,5 +1,4 @@
 using UnityEngine;
-using Unity.Entities;
 using Unity.Netcode;
 
 public class FallDamageHandler : NetworkBehaviour
@@ -22,14 +21,6 @@ public class FallDamageHandler : NetworkBehaviour
         {
             _highestY = transform.position.y;
         }
-
-        //if (!_controller.isGrounded)
-        //{
-        //    if (transform.position.y > _highestY)
-        //    {
-        //        _highestY = transform.position.y;
-        //    }
-        //}
         
         if (!_wasGrounded && _controller.isGrounded)
         {
@@ -42,12 +33,10 @@ public class FallDamageHandler : NetworkBehaviour
     private void CalculateFall()
     {
         float fallDistance = _highestY - transform.position.y;
-        Debug.Log("Fell: " + fallDistance);
 
         if (fallDistance > lethalHeight)
         {
             ApplyDamage(1);
-            Debug.Log("Apply damage");
         }
     }
 

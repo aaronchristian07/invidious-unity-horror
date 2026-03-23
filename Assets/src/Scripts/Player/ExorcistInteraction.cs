@@ -34,7 +34,9 @@ public class ExorcistInteraction : NetworkBehaviour
 
     private void InitializePlayerLink()
     {
-        var query = _entityManager.CreateEntityQuery(typeof(Exorcist));
+        var query = _entityManager.CreateEntityQuery(
+            typeof(UniversalMisc), typeof(Exorcist)
+        );
         if (query.CalculateEntityCount() > 0)
         {
             _entity = query.GetSingletonEntity();
@@ -48,7 +50,7 @@ public class ExorcistInteraction : NetworkBehaviour
 
     public void PickupItem(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || _misc.Health < _misc.MaxHealth) return;
+        if (!IsOwner || _misc.Health <= 1) return;
         if (ctx.started)
         {
             if (Physics.SphereCast(cam.transform.position, RAY_RADIUS, cam.transform.forward, out hit, PICKUP_RANGE, pickupLayer))

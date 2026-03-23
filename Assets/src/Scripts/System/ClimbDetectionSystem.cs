@@ -34,7 +34,7 @@ public partial struct ClimbDetectionSystem : ISystem
             }
             Debug.Log("system " + nearLadder + " " + exorcist.ValueRO.IsHoldingItem);
             nearLadder = shortestDistance < 0.4f && shortestDistance > -1f;
-            climber.ValueRW.isClimbing = nearLadder && !(exorcist.ValueRO.IsHoldingItem);
+            climber.ValueRW.IsClimbing = nearLadder && !(exorcist.ValueRO.IsHoldingItem);
             //Debug.Log("system " + nearLadder + " " + shortestDistance + !(exorcist.ValueRO.IsHoldingItem) + " " + climber.ValueRW.isClimbing);
         }
     }

@@ -75,5 +75,6 @@ public class ExorcistHUD : MonoBehaviour
     public void HandleShowBlood()
     {
         blood.enabled = _misc.Health != _misc.MaxHealth;
+        Debug.Log("show blood " + (_misc.Health != _misc.MaxHealth).ToString());
     }
 }
