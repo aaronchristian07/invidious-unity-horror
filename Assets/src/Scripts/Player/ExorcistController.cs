@@ -7,6 +7,8 @@ using UnityEngine.InputSystem;
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
 {
     [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
+
+    private ExorcistInventory _inventory;
     
     private Exorcist _exorcist;
     private Climber _climber;
@@ -21,20 +23,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     {
         charController = gameObject.GetComponent<CharacterController>();
         animatorManager = GetComponent<AnimatorManager>();
+        _inventory = GetComponent<ExorcistInventory>();
     }
 
     public override void OnNetworkSpawn()
     {
-        //if (SceneManager.GetActiveScene().name == "MenuScene")
-        //{
-        //    if (TryGetComponent<Renderer>(out var r)) r.enabled = false;
-
-        //    foreach (Transform child in transform) child.gameObject.SetActive(false);
-
-        //    //enabled = false;
-        //    return;
-        //}
-
         var input = GetComponent<PlayerInput>();
         var world = World.DefaultGameObjectInjectionWorld;
         entityManager = world.EntityManager;
@@ -327,6 +320,25 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         if (!IsOwner) return;
 
         inputLook = ctx.ReadValue<Vector2>();
+    }
+    public void ToggleTorch(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner) return;
+        if (ctx.started)
+        {
+            if (_inventory.IsHoldingTorch)
+            {
+                Debug.Log("remove torch");
+                _inventory.RemoveTorch();
+                SetHoldingItem(false);
+            }
+            else if (!_inventory.GetSlotOccupied(0) && !_swimmer.IsSwimming && !_climber.IsClimbing)
+            {
+                Debug.Log("hold torch");
+                _inventory.HoldTorch();
+                SetHoldingItem(true);
+            }
+        }
     }
 
     public void SetSprinting(bool value)

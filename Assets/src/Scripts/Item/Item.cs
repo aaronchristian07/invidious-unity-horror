@@ -1,46 +1,70 @@
 using Unity.Netcode;
 using UnityEngine;
-
-public class Item : NetworkBehaviour, INetworkSerializeByMemcpy
+public class Item : NetworkBehaviour
 {
-    Rigidbody rb;
+    Rigidbody _rb;
     BoxCollider _collider;
+    private Vector3 relativePosition;
+    
+    void Awake()
+    {
+        _rb = GetComponent<Rigidbody>();
+        _collider = GetComponent<BoxCollider>();
+    }
 
     private void Start()
-    {   
-        rb = GetComponent<Rigidbody>();
-        _collider = GetComponent<BoxCollider>();
+    {
+        relativePosition = new Vector3(0.214f, 0.674f, 0.165f);
     }
 
     public void OnPickedUp(NetworkObject player)
     {
         transform.SetParent(player.transform);
-        Vector3 relativePosition = new Vector3(0.214f, 0.674f, 0.165f);
         transform.localPosition = relativePosition;
         transform.localRotation = Quaternion.identity;
 
-        rb.isKinematic = true;
-        rb.useGravity = false;
-        _collider.enabled = false;
+        SyncPhysics(true);
     }
 
     public void OnThrown(NetworkObject player)
     {
         transform.SetParent(null);
         Debug.Log(player.transform.position);
-        //transform.position += player.transform.position;
-        rb.isKinematic = false;
-        rb.useGravity = true;
-        _collider.enabled = true;
+
+        SyncPhysics(false);
     }
 
-    public void OnKeptInInventory()
+    public virtual void OnKeptInInventory()
     {
-        gameObject.SetActive(false);
+        SetVisibility(false);
     }
 
-    public void OnTakenFromInventory()
+    public virtual void OnTakenFromInventory()
     {
-        gameObject.SetActive(true);
+        SetVisibility(true);
+    }
+
+    public void SetVisibility(bool isVisible)
+    {
+        UpdateVisibilityRpc(isVisible);
+    }
+
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    protected virtual void UpdateVisibilityRpc(bool isVisible)
+    {
+        gameObject.SetActive(isVisible);
+    }
+
+    public void SyncPhysics(bool isHeld)
+    {
+        UpdatePhysicsRpc(isHeld);
+    }
+
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    private void UpdatePhysicsRpc(bool isHeld)
+    {
+        _rb.isKinematic = isHeld;
+        _rb.useGravity = !isHeld;
+        _collider.enabled = !isHeld;
     }
 }

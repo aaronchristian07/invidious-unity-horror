@@ -58,13 +58,19 @@ public class ExorcistInteraction : NetworkBehaviour
 
     public void PickupItem(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || _misc.Health <= 1) return;
+        if (!IsOwner || _misc.Health <= 1)
+        {
+            if (!IsOwner)
+                Debug.Log("not owner cant pick up");
+            return;
+        }
         if (ctx.started)
         {
             if (Physics.SphereCast(cam.transform.position, RAY_RADIUS, cam.transform.forward, out hit, PICKUP_RANGE, pickupLayer))
             {
                 NetworkObject netObj = hit.collider.GetComponent<NetworkObject>();
                 PickupItemServerRpc(netObj.NetworkObjectId);
+                Debug.Log("detect");
             }
         }
     }
@@ -76,11 +82,14 @@ public class ExorcistInteraction : NetworkBehaviour
         Item item = netObj.GetComponent<Item>();
         if (item != null)
         {
-            Debug.Log(_inventory.ToString());
+            //Debug.Log(_inventory.ToString());
+            Debug.Log("attempt pick up " + item.gameObject.name);
             bool success = _inventory.HoldItem(netObjId);
             if (success)
             {
                 item.OnPickedUp(PlayerNetworkObject);
+                UpdateStatesRpc(true);
+                Debug.Log("success pick up " + item.gameObject.name);
             }
 
             Debug.Log("actual detection");
@@ -89,8 +98,12 @@ public class ExorcistInteraction : NetworkBehaviour
 
     public void ThrowItem(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || !ctx.started) return;
-
+        if (!IsOwner || !ctx.started)
+        {
+            if (!IsOwner)
+                Debug.Log("Not owner. Can't throw");
+            return;
+        }
         ThrowItemServerRpc();
     }
 
@@ -99,13 +112,35 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         ulong itemNetObjId = _inventory.GetHeldItem();
 
-        if (itemNetObjId != 0 && itemNetObjId != _inventory.Torch.NetworkObjectId)
+        //if (itemNetObjId != 0 && itemNetObjId != _inventory.Torch.NetworkObjectId)
+        if (itemNetObjId != 0 && !_inventory.IsHoldingTorch)
         {
-            _inventory.RemoveHeldItem();
+            bool success = _inventory.RemoveHeldItem();
+            Debug.Log("attempt throw " + itemNetObjId.ToString());
 
-            NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemNetObjId];
-            Item item = netObj.GetComponent<Item>();
-            item.OnThrown(PlayerNetworkObject);
+            if (success)
+            {
+                NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemNetObjId];
+                Item item = netObj.GetComponent<Item>();
+                Debug.Log("success throw " + item.gameObject.name + itemNetObjId.ToString());
+                item.OnThrown(PlayerNetworkObject);
+                UpdateStatesRpc(false);
+            }
         }
+    }
+
+    public void SelectInventorySlot(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner) return;
+        if (!ctx.started || _inventory.IsHoldingTorch) return;
+
+        int slotIndex = (int)ctx.ReadValue<float>();
+        _inventory.SelectInventorySlot(slotIndex);
+    }
+
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    private void UpdateStatesRpc(bool value)
+    {
+        _exoController.SetHoldingItem(value);
     }
 }

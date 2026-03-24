@@ -26,7 +26,6 @@ public abstract class Controller : NetworkBehaviour, IMover
     [ClientRpc]
     public void EnableControllerClientRpc()
     {
-        Debug.Log("recevive Enable Controller");
         IsLevelLoaded = true;
         if (TryGetComponent<FallDamageHandler>(out var fallHandler))
         {

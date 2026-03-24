@@ -11,7 +11,6 @@ public class GameManager : NetworkBehaviour
     {
         NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnSceneLoaded;
         spawner = GetComponent<ItemSpawner>();
-        Debug.Log("spawner spawn");
     }
 
     private void OnSceneLoaded(string sceneName, LoadSceneMode loadSceneMode, List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
@@ -23,6 +22,7 @@ public class GameManager : NetworkBehaviour
             //else player.EnableControllerClientRpc();
             player.EnableControllerClientRpc();
         }
+
         NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -= OnSceneLoaded;
 
         spawner.SpawnItems();

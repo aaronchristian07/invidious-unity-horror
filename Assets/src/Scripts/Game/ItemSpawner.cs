@@ -13,11 +13,14 @@ public class ItemSpawner : NetworkBehaviour
         if (!IsServer) return;
 
         numberOfItems = Random.Range(5, 11);  // 5-10
-        SpawnItems();
+        Debug.Log("Spawn:" + numberOfItems);
+        //SpawnItems();
     }
 
     public void SpawnItems()
     {
+        if (!IsServer) return;
+
         for (int i = 0; i < numberOfItems; i++)
         {
             GameObject prefabToSpawn = itemPrefabs[Random.Range(0, itemPrefabs.Count)];

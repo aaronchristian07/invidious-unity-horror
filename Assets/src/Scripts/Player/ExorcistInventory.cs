@@ -1,22 +1,22 @@
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class ExorcistInventory : NetworkBehaviour
 {
     private NetworkVariable<Inventory> NetworkInventory = new NetworkVariable<Inventory>(
         default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server
     );
-    private Inventory inventory;
-    
+    protected Inventory inventory;
+    public bool IsHoldingTorch;
+
     private EntityManager _entityManager;
     private Entity _entity;
     private Swimmer _swimmer;
     private Climber _climber;
 
     private ExorcistController _exoController;
-    [SerializeField] public Item Torch;
+    [SerializeField] public GameObject Torch;
     [SerializeField] Transform HandHoldItem;
 
     void Awake()
@@ -31,7 +31,11 @@ public class ExorcistInventory : NetworkBehaviour
         {
             inventory = newInventory;
         };
+    }
 
+    private void Start()
+    {
+        IsHoldingTorch = false;
     }
 
     private void Update()
@@ -65,11 +69,13 @@ public class ExorcistInventory : NetworkBehaviour
         if (_entityManager.HasComponent<Swimmer>(_entity))
         {
             _swimmer = _entityManager.GetComponentData<Swimmer>(_entity);
+            Debug.Log("Has swimmer");
         }
 
         if (_entityManager.HasComponent<Climber>(_entity))
         {
             _climber = _entityManager.GetComponentData<Climber>(_entity);
+            Debug.Log("has climber");
         }
     }
 
@@ -78,21 +84,21 @@ public class ExorcistInventory : NetworkBehaviour
         if (!inventory.Occupied0 && !_swimmer.IsSwimming && !_climber.IsClimbing)
         {
             EditInventory(itemNetObjId, 0, true);
-            _exoController.SetHoldingItem(true);
             return true;
         }
-
         return false;
     }
 
-    public void RemoveHeldItem()
+    public bool RemoveHeldItem()
     {
         if (inventory.Occupied0)
         {
-            if (IsHoldingTorch) Torch.OnKeptInInventory();
+            //if (IsHoldingTorch) Torch.OnKeptInInventory();
             EditInventory(0, 0, false);
-            _exoController.SetHoldingItem(false);
+            //_exoController.SetHoldingItem(false);
+            return true;
         }
+        return false;
     }
 
     public ulong GetHeldItem()
@@ -100,13 +106,8 @@ public class ExorcistInventory : NetworkBehaviour
         return inventory.Slot0;
     }
     
-    public void SelectInventorySlot(InputAction.CallbackContext ctx)
+    public void SelectInventorySlot(int slotIndex)
     {
-        if (!IsOwner) return;
-        if (!ctx.started || IsHoldingTorch) return;
-
-        int slotIndex = (int) ctx.ReadValue<float>();
-
         bool selectedSlotOccupied;
         if (slotIndex == 1) selectedSlotOccupied = inventory.Occupied1;
         else selectedSlotOccupied = inventory.Occupied2;
@@ -121,11 +122,16 @@ public class ExorcistInventory : NetworkBehaviour
             else selectedItemNetObjId = inventory.Slot2;
 
             bool success = HoldItem(selectedItemNetObjId);
-            EditInventory(0, slotIndex, false);
+            if (success)
+            {
+                EditInventory(0, slotIndex, false);
 
-            NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[selectedItemNetObjId];
-            Item itemInInventory = netObj.GetComponent<Item>();
-            itemInInventory.OnTakenFromInventory();
+                NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[selectedItemNetObjId];
+                Item itemInInventory = netObj.GetComponent<Item>();
+                itemInInventory.OnTakenFromInventory();
+
+                UpdateStatesRpc(true);
+            }
         }
 
         // place item into inventory
@@ -138,30 +144,14 @@ public class ExorcistInventory : NetworkBehaviour
             Debug.Log("place " + itemToKeepNetObjId + " into " + slotIndex);
             
             EditInventory(itemToKeepNetObjId, slotIndex, true);
-            RemoveHeldItem();
-
-            NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemToKeepNetObjId];
-            Item heldItem = netObj.GetComponent<Item>();
-            heldItem.OnKeptInInventory();
-        }
-    }
-
-    public void ToggleTorch(InputAction.CallbackContext ctx)
-    {
-        if (!IsOwner) return;
-        if (ctx.started)
-        {
-            if (IsHoldingTorch)
+            
+            bool success = RemoveHeldItem();
+            if (success)
             {
-                Debug.Log("remove torch");
-                RemoveHeldItem();
-            }
-            else if (!inventory.Occupied0)
-            {
-                Debug.Log("hold torch");
-                bool success = HoldItem(Torch.NetworkObjectId);
-                if (!success) return;
-                Torch.OnTakenFromInventory();
+                NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemToKeepNetObjId];
+                Item heldItem = netObj.GetComponent<Item>();
+                heldItem.OnKeptInInventory();
+                UpdateStatesRpc(false);
             }
         }
     }
@@ -202,7 +192,52 @@ public class ExorcistInventory : NetworkBehaviour
         NetworkInventory.Value = newInventory;
     }
 
-    private bool IsHoldingTorch => inventory.Slot0 == Torch.NetworkObjectId && inventory.Occupied0;
+    public void HoldTorch()
+    {
+        if (inventory.Occupied0 && !_swimmer.IsSwimming && !_climber.IsClimbing) return;
+        HoldTorchRpc();
+    }
+
+    [Rpc(SendTo.Everyone)]
+    public void HoldTorchRpc()
+    {
+        Torch.gameObject.SetActive(true);
+        IsHoldingTorch = true;
+        inventory.Occupied0 = true;
+    }
+
+    public void RemoveTorch()
+    {
+        if (IsHoldingTorch)
+        {
+            RemoveTorchRpc();
+        }
+    }
+
+    [Rpc(SendTo.Everyone)]
+    public void RemoveTorchRpc()
+    {
+        Torch.gameObject.SetActive(false);
+        IsHoldingTorch = false;
+        inventory.Occupied0 = false;
+    }
+
+    public bool GetSlotOccupied(int slotIndex)
+    {
+        if (slotIndex == 0)
+            return inventory.Occupied0;
+        if (slotIndex == 1)
+            return inventory.Occupied1;
+        if (slotIndex == 2)
+            return inventory.Occupied2;
+        else return false;
+    }
+
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    private void UpdateStatesRpc(bool value)
+    {
+        _exoController.SetHoldingItem(value);
+    }
 
     private void printInventory()  // testing
     {

@@ -7,26 +7,44 @@ public class FallDamageHandler : NetworkBehaviour
     [SerializeField] private float lethalHeight = 5f;
 
     private CharacterController _controller;
+    private ExorcistController _exoController;
     private float _highestY;
     private bool _wasGrounded;
 
     private EntityManager _entityManager;
     private Entity _entity;
     private Swimmer _swimmer;
-
-    private void Start()
-    {
+    
+    void Awake() {
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
         _controller = GetComponent<CharacterController>();
-        _wasGrounded = true;
-        InitializePlayerLink();
+        _exoController = GetComponent<ExorcistController>();
+    }
+
+    void Start()
+    {
+        _wasGrounded = false;
+        _highestY = transform.position.y;
     }
 
     private void Update()
     {
+        if (_entity == Entity.Null)
+        {
+            InitializePlayerLink();
+            if (_entity == Entity.Null) return;
+        }
+
         if (_wasGrounded && !_controller.isGrounded)
         {
             _highestY = transform.position.y;
+        }
+
+        if (!_controller.enabled)
+        {
+            _highestY = transform.position.y;
+            _wasGrounded = _controller.isGrounded;
+            return;
         }
 
         // for jumping
@@ -50,11 +68,13 @@ public class FallDamageHandler : NetworkBehaviour
 
     private void InitializePlayerLink()
     {
-        var query = _entityManager.CreateEntityQuery(typeof(Swimmer));
-        if (query.CalculateEntityCount() > 0)
-        {
-            _entity = query.GetSingletonEntity();
-        }
+        //var query = _entityManager.CreateEntityQuery(typeof(Swimmer));
+        //if (query.CalculateEntityCount() > 0)
+        //{
+        //    _entity = query.GetSingletonEntity();
+        //}
+        
+        _entity = _exoController.PlayerEntity;
     }
 
     void ReadData()
@@ -69,7 +89,10 @@ public class FallDamageHandler : NetworkBehaviour
 
     private void HandleFall()
     {
-        if (FallDistance > lethalHeight && !_swimmer.IsSwimming)
+        //if (SceneManager.GetActiveScene().name == "MenuScene") return;
+        float dist = FallDistance;
+        //Debug.Log("highest " + _highestY + " curent " + transform.position.y + " distance " + dist + " isSwimming " + _swimmer.IsSwimming);
+        if (dist > lethalHeight && !_swimmer.IsSwimming)
         {
             ApplyDamage(1);
         }
@@ -77,24 +100,23 @@ public class FallDamageHandler : NetworkBehaviour
 
     private void ApplyDamage(int amount)
     {
-        ExorcistController _exorcistController = GetComponent<ExorcistController>();
-        if (_exorcistController != null)
+        if (_exoController != null)
         {
-            _exorcistController.ApplyDamageFromFall(amount);
+            _exoController.ApplyDamageFromFall(amount);
         }
     }
 
     private float FallDistance => _highestY - transform.position.y;
 
-    public float GetFallDistance()
-    {
-        return FallDistance;
-    }
+    public float GetFallDistance() => FallDistance;
 
     private bool IsGrounded => _controller.isGrounded;
 
-    public bool GetIsGrounded()
+    public bool GetIsGrounded() => IsGrounded;
+
+    public void ResetFallTracking()
     {
-        return IsGrounded;
+        _highestY = transform.position.y;
+        _wasGrounded = true;
     }
 }
