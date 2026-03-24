@@ -7,8 +7,10 @@ using UnityEngine.InputSystem;
 public class ExorcistInteraction : NetworkBehaviour
 {
     [SerializeField] LayerMask pickupLayer;
-    [SerializeField] float PICKUP_RANGE, RAY_RADIUS;
+    [SerializeField] private float PICKUP_RANGE, RAY_RADIUS;
     [SerializeField] NetworkObject PlayerNetworkObject;
+
+    private ExorcistController _exoController;
 
     private EntityManager _entityManager;
     private Entity _entity;
@@ -18,29 +20,35 @@ public class ExorcistInteraction : NetworkBehaviour
     [SerializeField] private CinemachineCamera cam;
     private RaycastHit hit;
 
-
-    void Start()
+    private void Awake()
     {
-        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+        _exoController = GetComponent<ExorcistController>();
         _inventory = GetComponent<ExorcistInventory>();
-        InitializePlayerLink();
+        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
     }
+    
     void Update()
     {
-        if (!_entityManager.Exists(_entity)) return;
+        if (_entity == Entity.Null)
+        {
+            InitializePlayerLink();
+            if (_entity == Entity.Null) return;
+        }
 
         ReadData();
     }
 
     private void InitializePlayerLink()
     {
-        var query = _entityManager.CreateEntityQuery(
-            typeof(UniversalMisc), typeof(Exorcist)
-        );
-        if (query.CalculateEntityCount() > 0)
-        {
-            _entity = query.GetSingletonEntity();
-        }
+        //var query = _entityManager.CreateEntityQuery(
+        //    typeof(UniversalMisc), typeof(Exorcist)
+        //);
+        //if (query.CalculateEntityCount() > 0)
+        //{
+        //    _entity = query.GetSingletonEntity();
+        //}
+
+        _entity = _exoController.PlayerEntity;
     }
 
     void ReadData()

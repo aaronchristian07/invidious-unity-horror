@@ -1,12 +1,16 @@
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class StartGame : MonoBehaviour
 {
+
+
     public void Game()
     {
-        Debug.Log("Start game");
+        if (!NetworkManager.Singleton.IsServer) return;
+
         NetworkManager.Singleton.SceneManager.LoadScene("GameScene", LoadSceneMode.Single);
     }
 }

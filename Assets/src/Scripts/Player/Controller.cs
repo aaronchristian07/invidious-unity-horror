@@ -1,4 +1,3 @@
-using System;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
@@ -7,13 +6,15 @@ using UnityEngine.InputSystem;
 public abstract class Controller : NetworkBehaviour, IMover
 {
     [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier;
-    protected Entity entity;
+    public Entity PlayerEntity { get; protected set; }
     protected EntityManager entityManager;
 
     protected UniversalMisc _misc;
 
     protected CharacterController charController;
     protected AnimatorManager animatorManager;
+
+    public bool IsLevelLoaded { get; private set; } = false;
 
     protected Vector2 inputDirection, inputLook;
     protected Vector3 moveDirection, velocity;
@@ -25,7 +26,12 @@ public abstract class Controller : NetworkBehaviour, IMover
     [ClientRpc]
     public void EnableControllerClientRpc()
     {
-        enabled = true;
+        Debug.Log("recevive Enable Controller");
+        IsLevelLoaded = true;
+        if (TryGetComponent<FallDamageHandler>(out var fallHandler))
+        {
+            fallHandler.ResetFallTracking();
+        }
     }
 
     protected abstract void UpdateData();

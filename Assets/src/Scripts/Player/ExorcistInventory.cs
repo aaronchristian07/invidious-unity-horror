@@ -18,7 +18,13 @@ public class ExorcistInventory : NetworkBehaviour
     private ExorcistController _exoController;
     [SerializeField] public Item Torch;
     [SerializeField] Transform HandHoldItem;
-    
+
+    void Awake()
+    {
+        _exoController = GetComponent<ExorcistController>();
+        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+    }
+
     public override void OnNetworkSpawn()
     {
         NetworkInventory.OnValueChanged += (oldInventory, newInventory) =>
@@ -26,30 +32,29 @@ public class ExorcistInventory : NetworkBehaviour
             inventory = newInventory;
         };
 
-        _exoController = GetComponent<ExorcistController>();
-    }
-
-    void Start()
-    {
-        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-        InitializePlayerLink();
     }
 
     private void Update()
     {
-        if (!_entityManager.Exists(_entity)) return;
+        if (_entity == Entity.Null)
+        {
+            InitializePlayerLink();
+            if (_entity == Entity.Null) return;
+        }
 
         ReadData();
     }
 
     private void InitializePlayerLink()
     {
-        var query = _entityManager.CreateEntityQuery(typeof(Swimmer));
-        var query1 = _entityManager.CreateEntityQuery(typeof(Climber));
-        if (query.CalculateEntityCount() > 0 || query.CalculateEntityCount() > 0)
-        {
-            _entity = query.GetSingletonEntity();
-        }
+        //var query = _entityManager.CreateEntityQuery(typeof(Swimmer));
+        //var query1 = _entityManager.CreateEntityQuery(typeof(Climber));
+        //if (query.CalculateEntityCount() > 0 || query.CalculateEntityCount() > 0)
+        //{
+        //    _entity = query.GetSingletonEntity();
+        //}
+        
+        _entity = _exoController.PlayerEntity;
     }
 
     void ReadData()

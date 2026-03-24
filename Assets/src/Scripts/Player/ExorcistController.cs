@@ -17,39 +17,55 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     private LocalTransform localTransform;
 
+    void Awake()
+    {
+        charController = gameObject.GetComponent<CharacterController>();
+        animatorManager = GetComponent<AnimatorManager>();
+    }
+
     public override void OnNetworkSpawn()
     {
+        //if (SceneManager.GetActiveScene().name == "MenuScene")
+        //{
+        //    if (TryGetComponent<Renderer>(out var r)) r.enabled = false;
+
+        //    foreach (Transform child in transform) child.gameObject.SetActive(false);
+
+        //    //enabled = false;
+        //    return;
+        //}
+
         var input = GetComponent<PlayerInput>();
         var world = World.DefaultGameObjectInjectionWorld;
         entityManager = world.EntityManager;
-        transform.position = new Vector3(27, 11, 39);  // hard code for spawnpoint
+        transform.position = new Vector3(27, 10, 39);  // hard code for spawnpoint
 
         if (IsOwner || IsServer)
         {
-            entity = entityManager.CreateEntity(
+            PlayerEntity = entityManager.CreateEntity(
                 typeof(UniversalMisc),
                 typeof(Exorcist),
                 typeof(Climber),
                 typeof(Swimmer),
                 typeof(LocalTransform)
             );
-            entityManager.SetComponentData(entity, new UniversalMisc
+            entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
                 Health = 3,
                 MaxHealth = 3,
                 IsMoving = false,
             });
-            entityManager.SetComponentData(entity, new Exorcist
+            entityManager.SetComponentData(PlayerEntity, new Exorcist
             {
                 IsCrouching = false,
                 IsSprinting = false,
                 IsHoldingItem = false,
             });
-            entityManager.SetComponentData(entity, new Climber
+            entityManager.SetComponentData(PlayerEntity, new Climber
             {
                 IsClimbing = false,
             });
-            entityManager.SetComponentData(entity, new Swimmer
+            entityManager.SetComponentData(PlayerEntity, new Swimmer
             {
                 SwimmingSpeedMultiplier = 0.7f,
                 Breath = 50f,
@@ -60,12 +76,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             });
 
             ReadData();
-            localTransform = entityManager.GetComponentData<LocalTransform>(entity);
+            localTransform = entityManager.GetComponentData<LocalTransform>(PlayerEntity);
         }
 
         firstPersonCamera.gameObject.SetActive(false);
 
-        enabled = false;
 
         if (IsOwner)
         {
@@ -76,8 +91,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             }
 
             thirdPersonCamera.gameObject.SetActive(true);
-            charController = gameObject.GetComponent<CharacterController>();
-            animatorManager = GetComponent<AnimatorManager>();
             lookSenstivity = 0.1f;
             lookLimit = 89f;
             firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
@@ -99,7 +112,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     void Update()
     {
-        if (!IsOwner || !enabled) return;
+        if (!IsOwner || !IsLevelLoaded || charController == null) return;
 
         ReadData();
         MoveCharacter();
@@ -107,12 +120,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
 
         localTransform.Position = transform.position;
-        entityManager.SetComponentData(entity, localTransform);
+        entityManager.SetComponentData(PlayerEntity, localTransform);
     }
 
     private void LateUpdate()
     {
-        if (!IsOwner || !enabled) return;
+        if (!IsOwner || !IsLevelLoaded || charController == null) return;
         UpdateFirstPersonCamera();
     }
 
@@ -131,19 +144,19 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     protected override void UpdateData()
     {
-        entityManager.SetComponentData(entity, _misc);
-        entityManager.SetComponentData(entity, _exorcist);
-        entityManager.SetComponentData(entity, _climber);
-        entityManager.SetComponentData(entity, _swimmer);
+        entityManager.SetComponentData(PlayerEntity, _misc);
+        entityManager.SetComponentData(PlayerEntity, _exorcist);
+        entityManager.SetComponentData(PlayerEntity, _climber);
+        entityManager.SetComponentData(PlayerEntity, _swimmer);
         localTransform.Position = transform.position;
-        entityManager.SetComponentData(entity, localTransform);
+        entityManager.SetComponentData(PlayerEntity, localTransform);
     }
 
     protected override void ReadData()
     {
-        _misc = entityManager.GetComponentData<UniversalMisc>(entity);
-        _climber = entityManager.GetComponentData<Climber>(entity);
-        _swimmer = entityManager.GetComponentData<Swimmer>(entity);
+        _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
+        _climber = entityManager.GetComponentData<Climber>(PlayerEntity);
+        _swimmer = entityManager.GetComponentData<Swimmer>(PlayerEntity);
     }
 
     protected override void UpdateAnimation()
@@ -165,6 +178,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public override void MoveCharacter()
     {
+        if (!IsLevelLoaded)
+        {
+            velocity = Vector3.zero;
+            return;
+        }
+
         // obtain move direction
         Vector3 fwdDirection, rightDirection;
 

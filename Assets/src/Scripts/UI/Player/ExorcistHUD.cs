@@ -10,23 +10,38 @@ public class ExorcistHUD : MonoBehaviour
     [SerializeField] private RawImage blood;
 
     private EntityManager _entityManager;
-    private Entity _playerEntity;
+    private Entity _entity;
+
+    private ExorcistController _exoController;
 
     UniversalMisc _misc;
     Swimmer _swimmer;
 
+
+    private void Awake()
+    {
+        _exoController = GetComponent<ExorcistController>();
+        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+    }
+
     void Start()
     {
-        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-        
         if (breathCanvasGroup != null) breathCanvasGroup.alpha = 0;
-
-        InitializePlayerLink();
     }
 
     void Update()
     {
-        if (!_entityManager.Exists(_playerEntity)) return;
+        if (_exoController == null)
+        {
+            FindLocalPlayer();
+            return;
+        }
+
+        if (_entity == Entity.Null)
+        {
+            _entity = _exoController.PlayerEntity;
+            if (_entity == Entity.Null) return;
+        }
 
         ReadData();
         UpdateBars();
@@ -35,24 +50,38 @@ public class ExorcistHUD : MonoBehaviour
 
     private void ReadData()
     {
-        _misc = _entityManager.GetComponentData<UniversalMisc>(_playerEntity);
-        _swimmer = _entityManager.GetComponentData<Swimmer>(_playerEntity);
+        _misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
+        _swimmer = _entityManager.GetComponentData<Swimmer>(_entity);
     }
 
     private void InitializePlayerLink()
     {
-        var query = _entityManager.CreateEntityQuery(
-            typeof(Exorcist), typeof(UniversalMisc), typeof(Swimmer)
-        );
-        if (query.CalculateEntityCount() > 0)
+        //var query = _entityManager.CreateEntityQuery(
+        //    typeof(Exorcist), typeof(UniversalMisc), typeof(Swimmer)
+        //);
+        //if (query.CalculateEntityCount() > 0)
+        //{
+        //    _entity = query.GetSingletonEntity();
+        //}
+
+        //_entity = _exoController.PlayerEntity;
+    }
+
+    private void FindLocalPlayer()
+    {
+        var players = FindObjectsByType<ExorcistController>(FindObjectsSortMode.None);
+        foreach (ExorcistController p in players)
         {
-            _playerEntity = query.GetSingletonEntity();
+            if (p.IsOwner)
+            {
+                _exoController = p;
+                break;
+            }
         }
     }
 
     private void UpdateBars()
     {
-
         if (healthSlider != null)
         {
             healthSlider.maxValue = _misc.MaxHealth;
@@ -72,9 +101,5 @@ public class ExorcistHUD : MonoBehaviour
         }
     }
 
-    public void HandleShowBlood()
-    {
-        blood.enabled = _misc.Health != _misc.MaxHealth;
-        Debug.Log("show blood " + (_misc.Health != _misc.MaxHealth).ToString());
-    }
+    public void HandleShowBlood() => blood.enabled = (_misc.Health != _misc.MaxHealth);
 }
