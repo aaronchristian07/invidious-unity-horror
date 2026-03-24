@@ -7,23 +7,23 @@ using UnityEngine.InputSystem;
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
 {
     [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
-
     private ExorcistInventory _inventory;
+    private ExorcistAudio _exoAudio;
     
     private Exorcist _exorcist;
     private Climber _climber;
     private Swimmer _swimmer;
+    private LocalTransform localTransform;
 
     private Vector2 firstPersonCameraRotation, playerTargetRotation;
     private float lookSenstivity, lookLimit;
-
-    private LocalTransform localTransform;
 
     void Awake()
     {
         charController = gameObject.GetComponent<CharacterController>();
         animatorManager = GetComponent<AnimatorManager>();
         _inventory = GetComponent<ExorcistInventory>();
+        _exoAudio = GetComponent<ExorcistAudio>();
     }
 
     public override void OnNetworkSpawn()
@@ -60,7 +60,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             });
             entityManager.SetComponentData(PlayerEntity, new Swimmer
             {
-                SwimmingSpeedMultiplier = 0.7f,
+                SwimmingSpeedMultiplier = 0.8f,
                 Breath = 50f,
                 MaxBreath = 50f,
                 IsSwimming = false,
@@ -77,11 +77,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         if (IsOwner)
         {
-            if (input != null)
-            {
-                input.enabled = true;
-
-            }
+            if (input != null) input.enabled = true;
 
             thirdPersonCamera.gameObject.SetActive(true);
             lookSenstivity = 0.1f;
@@ -93,11 +89,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         else
         {
-
-            if (input != null)
-            {
-                input.enabled = false;
-            }
+            if (input != null) input.enabled = false;
 
             thirdPersonCamera.gameObject.SetActive(false);
         }
@@ -109,9 +101,9 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         ReadData();
         MoveCharacter();
+        HandleSound();
         UpdateAnimation();
-
-
+        
         localTransform.Position = transform.position;
         entityManager.SetComponentData(PlayerEntity, localTransform);
     }
@@ -121,10 +113,24 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         if (!IsOwner || !IsLevelLoaded || charController == null) return;
         UpdateFirstPersonCamera();
     }
+    private void HandleSound()
+    {
+        _exoAudio.HandleSounds(
+            new ExorcistAudio.ExorcistSoundStatesDto
+            {
+                inputDirection = inputDirection,
+                isGrounded = charController.isGrounded,
+                isSprinting = _exorcist.IsSprinting,
+                isCrouching = _exorcist.IsCrouching,
+                isClimbing = _climber.IsClimbing,
+                isSwimming = _swimmer.IsSwimming,
+            }
+        );
+    }
 
     private void UpdateFirstPersonCamera()
     {
-        if (firstPersonCamera == null || isThirdPerson()) return;
+        if (firstPersonCamera == null || isThirdPerson) return;
 
         firstPersonCameraRotation.x += inputLook.x * lookSenstivity;
         firstPersonCameraRotation.y = Mathf.Clamp(firstPersonCameraRotation.y - inputLook.y * lookSenstivity, -lookLimit, lookLimit);
@@ -180,7 +186,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         // obtain move direction
         Vector3 fwdDirection, rightDirection;
 
-        if (isThirdPerson())
+        if (isThirdPerson)
         {
             fwdDirection = thirdPersonCamera.transform.forward;
             rightDirection = thirdPersonCamera.transform.right;
@@ -261,7 +267,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     {
         if (ctx.started && IsOwner)
         {
-            if (isThirdPerson())
+            if (isThirdPerson)
             {
                 thirdPersonCamera.gameObject.SetActive(false);
                 firstPersonCamera.gameObject.SetActive(true);
@@ -274,10 +280,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         }
     }
 
-    private bool isThirdPerson()
-    {
-        return thirdPersonCamera.gameObject.activeSelf;
-    }
+    private bool isThirdPerson => thirdPersonCamera.gameObject.activeSelf;
 
     public void Jump(InputAction.CallbackContext ctx)
     {
@@ -297,6 +300,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         bool isSprinting = (
             (ctx.started || ctx.performed) &&
             charController.isGrounded &&
+            inputDirection != Vector2.zero &&
             !_exorcist.IsCrouching &&
             !_exorcist.IsHoldingItem &&
             _misc.Health > 2

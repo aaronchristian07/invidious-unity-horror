@@ -6,9 +6,7 @@ public class AnimatorManager : NetworkBehaviour
     private Animator _animator;
     private FallDamageHandler _fallDamageHandler;
 
-    [SerializeField] private bool _isFalling;
-    [SerializeField] private Vector3 _velocity;
-
+    private bool _isFalling;
     private bool _jumped;
 
     public struct ExorcistAnimationStatesDto
@@ -42,7 +40,6 @@ public class AnimatorManager : NetworkBehaviour
         _isFalling = fallDistance >= 1.5f && !isGrounded && !dto.isClimbing;
         _animator.SetBool("isFalling", _isFalling);
 
-        _velocity = dto.velocity;
         bool isJumping = dto.velocity.y > 0;
         HandleJump(isJumping);
 
@@ -58,15 +55,8 @@ public class AnimatorManager : NetworkBehaviour
 
     private void HandleJump(bool isJumping)
     {
-        if (!_jumped)
-        {
-            _animator.SetBool("isJumping", isJumping);
-            _jumped = true;
-        }
-        else
-        {
-            _animator.SetBool("isJumping", isJumping);
-        }
+        _animator.SetBool("isJumping", isJumping);
+        if (!_jumped) _jumped = true;
 
         if (_fallDamageHandler.GetIsGrounded())
         {
