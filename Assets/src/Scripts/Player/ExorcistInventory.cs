@@ -69,13 +69,11 @@ public class ExorcistInventory : NetworkBehaviour
         if (_entityManager.HasComponent<Swimmer>(_entity))
         {
             _swimmer = _entityManager.GetComponentData<Swimmer>(_entity);
-            Debug.Log("Has swimmer");
         }
 
         if (_entityManager.HasComponent<Climber>(_entity))
         {
             _climber = _entityManager.GetComponentData<Climber>(_entity);
-            Debug.Log("has climber");
         }
     }
 
@@ -93,9 +91,7 @@ public class ExorcistInventory : NetworkBehaviour
     {
         if (inventory.Occupied0)
         {
-            //if (IsHoldingTorch) Torch.OnKeptInInventory();
             EditInventory(0, 0, false);
-            //_exoController.SetHoldingItem(false);
             return true;
         }
         return false;

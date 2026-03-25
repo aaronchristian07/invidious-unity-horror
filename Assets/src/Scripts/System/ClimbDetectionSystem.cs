@@ -11,7 +11,7 @@ public partial struct ClimbDetectionSystem : ISystem
         {
             float shortestDistance = -1f;
             bool nearLadder = false;
-            Debug.Log("about to quer climbables");
+            
             foreach (var (climbable, climbableTransform)
                 in SystemAPI.Query<RefRO<Climbable>, RefRO<LocalTransform>>())
             {
@@ -19,7 +19,6 @@ public partial struct ClimbDetectionSystem : ISystem
                 Vector3 cbrTf = climberTransform.ValueRO.Position;
 
                 // if character y position is within the y range of the climbable's height
-                //Debug.Log("height " + climbable.ValueRO.height);
                 float horiDist = GetHorizontalDistance(cbbTf, cbrTf);
                 if (cbbTf.y - 5 <= cbrTf.y &&
                     cbrTf.y <= (cbbTf.y + climbable.ValueRO.height)
@@ -32,10 +31,8 @@ public partial struct ClimbDetectionSystem : ISystem
                     }
                 }
             }
-            Debug.Log("system " + nearLadder + " " + exorcist.ValueRO.IsHoldingItem);
             nearLadder = shortestDistance < 0.4f && shortestDistance > -1f;
             climber.ValueRW.IsClimbing = nearLadder && !(exorcist.ValueRO.IsHoldingItem);
-            //Debug.Log("system " + nearLadder + " " + shortestDistance + !(exorcist.ValueRO.IsHoldingItem) + " " + climber.ValueRW.isClimbing);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using Unity.Netcode;
 using Unity.Services.Authentication;
@@ -11,14 +12,22 @@ public class LobbyManager : MonoBehaviour
 {
     [SerializeField] TMP_InputField UsernameField, RoomNameField, LobbyCodeField;
     [SerializeField] GameObject PrivateCheckbox, hostPanel, clientPanel;
-    [SerializeField] 
+    
     private string username, roomName, lobbyToJoinCode;
     private bool lobbyIsPrivate;
-    LobbyPanel lobbyPanel;
+
+    private LobbyPanel lobbyPanel;
+    private LobbyData lobbyData;
 
     private Lobby lobby;
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
     private string userID;
+
+    private void Awake()
+    {
+        lobbyPanel = GetComponent<LobbyPanel>();
+        lobbyData = GetComponent<LobbyData>();
+    }
 
     public async void Start()
     {
@@ -38,7 +47,6 @@ public class LobbyManager : MonoBehaviour
         getLobbyTimerMax = 3f;
         getLobbyTimer = getLobbyTimerMax;
 
-        lobbyPanel = GetComponent<LobbyPanel>();
     }
 
     private void Update()
@@ -68,7 +76,7 @@ public class LobbyManager : MonoBehaviour
         if (getLobbyTimer <= 0f)
         {
             getLobbyTimer = getLobbyTimerMax;
-            GetLobbyData();
+            UpdateLobbyData();
         }
     }
 
@@ -84,7 +92,7 @@ public class LobbyManager : MonoBehaviour
         };
     }
 
-    private async void GetLobbyData()
+    private async void UpdateLobbyData()
     {
         if (lobby == null) return;
         
@@ -95,9 +103,15 @@ public class LobbyManager : MonoBehaviour
         }
         catch (LobbyServiceException e)
         {
-            Debug.Log("get lobby data " + e);
+            Debug.Log("update lobby error " + e);
+            lobbyPanel.ShowKickedPopup();
             lobby = null;
         }
+    }
+
+    public Lobby GetCurrentLobby()
+    {
+        return lobby;
     }
 
     public async void CreateLobbyAsync()
@@ -153,27 +167,6 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    public async void QuickJoinLobby()
-    {
-        // cannot join lobby if in one already
-        if (lobby != null) return;
-        
-        try {
-            QuickJoinLobbyOptions options = new QuickJoinLobbyOptions
-            {
-                Player = GetPlayer()
-            };
-
-            lobby = await LobbyService.Instance.QuickJoinLobbyAsync(options);
-            NetworkManager.Singleton.StartClient();
-            Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count);
-        }
-        catch (LobbyServiceException e)
-        {
-            Debug.Log(e);
-        }
-    }
-
     public async void JoinLobbyByCode()
     {
         // cannot join lobby if in one already
@@ -207,39 +200,23 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    public async void JoinLobbyById (string lobbyToJoinId)
-    {
-        // cannot join lobby if in one already
-        if (lobby != null) return;
-        
-        try {
-            JoinLobbyByIdOptions options = new JoinLobbyByIdOptions
-            {
-                Player = GetPlayer()
-            };
-
-            lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyToJoinId, options);
-            NetworkManager.Singleton.StartClient();
-            Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by ID " + lobbyToJoinId);
-        }
-        catch (LobbyServiceException e)
-        {
-            Debug.Log(e);
-        }
-    }
-
-    public async void KickPlayer(string playerToKickId)
-    {
+    public async void KickPlayer(string playerToKickId) {
         if (lobby == null) return;
-
+        
         try
         {
             await LobbyService.Instance.RemovePlayerAsync(lobby.Id, playerToKickId);
         }
         catch (LobbyServiceException e)
         {
-            Debug.Log("kickplayer error " + e);
+            Debug.Log("kick player error " + e);
         }
+    }
+
+    private void OnLocalPlayerKicked()
+    {
+        lobby = null;
+        lobbyPanel.ShowKickedPopup();
     }
 
     public async void LeaveLobby()
