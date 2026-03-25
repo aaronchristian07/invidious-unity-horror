@@ -6,7 +6,7 @@ public class LobbyPanel : MonoBehaviour
 {
     [SerializeField] TextMeshProUGUI HostLobbyNameLabel, HostLobbyCodeLabel, ClientLobbyNameLabel, ClientLobbyCodeLabel;
     [SerializeField] GameObject HostLobbyPanel, ClientLobbyPanel, CreateLobbyPanel, JoinLobbyPanel, KickedPopupPanel;
-    
+
     private LobbyManager lobbyManager;
     private LobbyData lobbyData;
 
@@ -84,6 +84,12 @@ public class LobbyPanel : MonoBehaviour
         HostLobbyPanel.SetActive(false);
         ClientLobbyPanel.SetActive(false);
 
-        KickedPopupPanel.SetActive(true);
+        KickedPopupPanel.SetActive(true);    
+    }
+
+    public void HideLobbyPanel()
+    {
+        HostLobbyPanel.gameObject.SetActive(false);
+        ClientLobbyPanel.gameObject.SetActive(false);
     }
 }
