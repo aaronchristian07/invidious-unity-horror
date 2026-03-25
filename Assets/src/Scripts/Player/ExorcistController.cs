@@ -122,7 +122,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 isGrounded = charController.isGrounded,
                 isSprinting = _exorcist.IsSprinting,
                 isCrouching = _exorcist.IsCrouching,
-                isClimbing = _climber.IsClimbing,
                 isSwimming = _swimmer.IsSwimming,
             }
         );
