@@ -1,0 +1,207 @@
+using Unity.Mathematics;
+using Unity.Transforms;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class KuntiController : Controller, IFlier
+{
+    private KuntiAudio _kuntiAudio;
+    private KuntiAnimator _kuntiAnimator;
+    private Flier _flier;
+    private LocalTransform localTransform;
+
+    [SerializeField] private float flyHeight = 10f;
+    private float _targetHeight;
+    protected override void Awake()
+    {
+        base.Awake();
+        _kuntiAnimator = GetComponent<KuntiAnimator>();
+        //_kuntiAudio = GetComponent<KuntiAudio>();
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        Vector3 spawnPos = new Vector3(26f, 10f, 38f);
+        transform.position = spawnPos;
+
+        if (charController != null)
+        {
+            charController.enabled = false;
+            Debug.Log("not null. disable charcon");
+        }
+        else Debug.LogWarning("charCon null. cant disable");
+
+        var input = GetComponent<PlayerInput>();
+
+        if (IsOwner || IsServer)
+        {
+            PlayerEntity = entityManager.CreateEntity(
+                typeof(UniversalMisc),
+                typeof(Flier),
+                typeof(LocalTransform)
+            );
+            entityManager.SetComponentData(PlayerEntity, new LocalTransform
+            {
+                Position = new float3(spawnPos.x, spawnPos.y, spawnPos.z),
+                Rotation = Quaternion.identity,
+                Scale = 1f
+            }
+            );
+            entityManager.SetComponentData(PlayerEntity, new UniversalMisc
+            {
+                Health = 3,
+                MaxHealth = 3,
+                IsMoving = false,
+            });
+            entityManager.SetComponentData(PlayerEntity, new Flier
+            {
+                IsFlying = false,
+            });
+
+            ReadData();
+        }
+
+        if (charController != null)
+            charController.enabled = true;
+        
+        firstPersonCamera.gameObject.SetActive(false);
+
+        if (IsOwner)
+        {
+            if (input != null) input.enabled = true;
+
+            thirdPersonCamera.gameObject.SetActive(true);
+            lookSenstivity = 0.1f;
+            lookLimit = 89f;
+            firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
+            gravityEnabled = false;
+            PlayerUIManager.Instance.ActivateGhostHUD();
+        }
+
+        else
+        {
+            if (input != null) input.enabled = false;
+
+            thirdPersonCamera.gameObject.SetActive(false);
+        }
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+
+        localTransform.Position = new float3(
+            transform.position.x,
+            transform.position.y,
+            transform.position.z
+        );
+        localTransform.Rotation = transform.rotation;
+        localTransform.Scale = 1f;
+        entityManager.SetComponentData(PlayerEntity, localTransform);
+    }
+
+    protected override void HandleSounds()
+    {
+        return;
+    }
+
+    protected override void UpdateData()
+    {
+        entityManager.SetComponentData(PlayerEntity, _misc);
+        entityManager.SetComponentData(PlayerEntity, _flier);
+    }
+
+    protected override void ReadData()
+    {
+        _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
+        _flier = entityManager.GetComponentData<Flier>(PlayerEntity);
+    }
+
+    protected override void UpdateAnimation()
+    {
+        _kuntiAnimator.UpdateAnimations(
+            new KuntiAnimator.KuntiAnimationStatesDto
+            {
+                inputDirection = inputDirection,
+                speed = currentSpeed,
+                isFlying = _flier.IsFlying,
+            }
+        );
+    }
+
+    public override void MoveCharacter(float dt)
+    {
+        if (!IsLevelLoaded)
+        {
+            velocity = Vector3.zero;
+            Debug.LogWarning("Cant move, level not loaded");
+            return;
+        }
+        Debug.Log("MoveCharacter");
+
+        // obtain move direction
+        Vector3 fwdDirection, rightDirection;
+
+        if (isThirdPerson)
+        {
+            fwdDirection = thirdPersonCamera.transform.forward;
+            rightDirection = thirdPersonCamera.transform.right;
+        }
+        else
+        {
+            fwdDirection = firstPersonCamera.transform.forward;
+            rightDirection = firstPersonCamera.transform.right;
+        }
+
+        fwdDirection.y = rightDirection.y = 0;
+        fwdDirection.Normalize();
+        rightDirection.Normalize();
+
+        RotateCharacter(fwdDirection);
+
+        if (_flier.IsFlying)
+        {
+            gravityEnabled = false;
+            float newY = Mathf.MoveTowards(transform.position.y, _targetHeight, 10f * dt);
+            y_velocity = (newY - transform.position.y) / dt;
+        }
+        else
+        {
+            gravityEnabled = true;
+        }
+
+        if (gravityEnabled) ApplyGravity();
+
+        currentSpeed = Mathf.MoveTowards(currentSpeed, BaseSpeed, Acceleration * dt);
+        moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
+        velocity = moveDirection * currentSpeed;
+        velocity.y = y_velocity;
+
+        charController.Move(velocity * dt);
+    }
+
+    public void ToggleFly(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner) return;
+
+        if (ctx.started)
+        {
+            Debug.Log("fly listened started");
+            if (!_flier.IsFlying)
+            {
+                _targetHeight = transform.position.y + flyHeight;
+                SetFlying(true);
+            }
+            else
+            {
+                SetFlying(false);
+            }
+        }
+    }
+
+    public void SetFlying(bool flying)
+    {
+        _flier.IsFlying= flying;
+        UpdateData();
+    }
+}

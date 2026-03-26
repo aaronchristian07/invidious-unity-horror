@@ -5,8 +5,7 @@ using UnityEngine.SceneManagement;
 
 public class GameManager : NetworkBehaviour
 {
-    [SerializeField] private GameObject malePrefab;
-    [SerializeField] private GameObject femalePrefab;
+    [SerializeField] private GameObject maleExorcistPrefab, femaleExorcistPrefab, kuntiPrefab, wewePrefab;
     ItemSpawner spawner;
 
     private Vector3 exorcistSpawnpoint;
@@ -31,14 +30,12 @@ public class GameManager : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        Debug.Log($"Scene {sceneName} loaded. Spawning players...");
-
         foreach (ulong clientId in clientsCompleted)
         {
             SpawnPlayerForClient(clientId);
         }
 
-        foreach (ExorcistController player in FindObjectsByType<ExorcistController>(FindObjectsSortMode.None))
+        foreach (Controller player in FindObjectsByType<Controller>(FindObjectsSortMode.None))
         {
             player.EnableControllerClientRpc();
         }
@@ -60,7 +57,8 @@ public class GameManager : NetworkBehaviour
         }
         Debug.Log("final gender " + gender);
 
-        GameObject prefabToSpawn = (gender == "Female") ? femalePrefab : malePrefab;
+        //GameObject prefabToSpawn = (gender == "Female") ? femaleExorcistPrefab : maleExorcistPrefab;
+        GameObject prefabToSpawn = (gender == "Female") ? kuntiPrefab : wewePrefab;  // force to be ghost for testing ghost
 
         GameObject playerInstance = Instantiate(prefabToSpawn, exorcistSpawnpoint, Quaternion.identity);
         NetworkObject netObj = playerInstance.GetComponent<NetworkObject>();

@@ -1,24 +1,15 @@
-using Unity.Entities;
-using Unity.Netcode;
 using UnityEngine;
 
-public class ExorcistAudio : NetworkBehaviour
+public class ExorcistAudio : AudioManager
 {
-    public struct ExorcistSoundStatesDto
+    public struct ExorcistSoundStatesDto: ISoundDto
     {
         public Vector2 inputDirection;
         public bool isGrounded, isSprinting, isCrouching, isSwimming;
     }
 
-    [SerializeField] private AudioSource _audioSource;
-    [SerializeField] private AudioClip[] walkSounds;
-    [SerializeField] private AudioClip[] swimSounds;
-    [SerializeField] private AudioClip[] hurtSounds;
+    [SerializeField] private AudioClip[] walkSounds, swimSounds, hurtSounds;
 
-    private AudioClip _clipToBePlayed;
-
-    private Entity _playerEntity;
-    private EntityManager _entityManager;
     private ExorcistSoundStatesDto _ss;
     private UniversalMisc _misc;
 
@@ -28,39 +19,22 @@ public class ExorcistAudio : NetworkBehaviour
     private float baseStepSpeed = 0.5f;
     private int currHealth;
 
-    private bool _isInitialized;
-
-    [Range(0, 1)][SerializeField] private float baseVolume = 0.5f;
-
     [Range(0, 1)][SerializeField] private float walkVolume = 0.5f;
     [Range(0, 1)][SerializeField] private float runVolume = 1.0f;
     [Range(0, 1)][SerializeField] private float crouchVolume = 0.2f;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         _exoController = GetComponent<ExorcistController>();
-        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-
-        _isInitialized = false;
     }
 
-    private void Update()
-    {
-        if (_playerEntity == Entity.Null || !_isInitialized)
-        {
-            InitializePlayerLink();
-            if (_playerEntity == Entity.Null) return;
-        }
-
-        ReadData();
-    }
-
-    private void InitializePlayerLink()
+    protected override void InitializePlayerLink()
     {
         _playerEntity = _exoController.PlayerEntity;
     }
 
-    private void ReadData()
+    protected override void ReadData()
     {
         _misc = default;
 
@@ -75,15 +49,20 @@ public class ExorcistAudio : NetworkBehaviour
             }
         }
     }
-
-    public void HandleSounds(ExorcistSoundStatesDto dto)
+    
+    public override void HandleSounds(ISoundDto dto)
     {
-        _ss = dto;
-        float dt = Time.deltaTime;
+        if (dto is ExorcistSoundStatesDto exoDto)
+        {
+            _ss = exoDto;
+            float dt = Time.deltaTime;
 
-        HandleFootsteps(dt);
-        HandleSwimming(dt);
-        HandleHealthChange();
+            HandleFootsteps(dt);
+            HandleSwimming(dt);
+            HandleHealthChange();
+        }
+        else
+            Debug.LogWarning("AudioManager child received a variant of the ISoundDto that is invalid");
     }
 
     private void HandleFootsteps(float dt)
@@ -174,17 +153,5 @@ public class ExorcistAudio : NetworkBehaviour
     private void PlayHeal()
     {
         if (!IsOwner) return;
-    }
-
-    [ServerRpc]
-    private void PlaySoundServerRpc(float volume)
-    {
-        PlaySoundRpc(volume); 
-    }
-
-    [Rpc(SendTo.Everyone)]
-    private void PlaySoundRpc(float volume)
-    {
-        _audioSource.PlayOneShot(_clipToBePlayed, volume);
     }
 }

@@ -4,8 +4,8 @@ using UnityEngine;
 public partial struct BreathSystem : ISystem
 {
     private const int DrownDamagePerSecond = 1;
-    private const float BreathDrain = 15f;
-    private const float RegenTime = 5f;
+    private const float BreathDrain = 10f;
+    private const float RegenTime = 15f;
 
     public void OnUpdate(ref SystemState state)
     {

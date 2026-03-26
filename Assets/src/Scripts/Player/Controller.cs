@@ -1,3 +1,4 @@
+using Unity.Cinemachine;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
@@ -5,14 +6,15 @@ using UnityEngine.InputSystem;
 
 public abstract class Controller : NetworkBehaviour, IMover
 {
-    [SerializeField] public float BaseSpeed, JumpPower, SprintMultiplier, Acceleration, CrouchMultiplier;
+    [SerializeField] protected float BaseSpeed = 5f, Acceleration = 20f;
+    [SerializeField] protected CinemachineCamera firstPersonCamera, thirdPersonCamera;
     public Entity PlayerEntity { get; protected set; }
     protected EntityManager entityManager;
 
     protected UniversalMisc _misc;
 
     protected CharacterController charController;
-    protected AnimatorManager animatorManager;
+    protected ExorcistAnimator exorcistAnimator;
 
     public bool IsLevelLoaded { get; private set; } = false;
 
@@ -20,17 +22,45 @@ public abstract class Controller : NetworkBehaviour, IMover
     protected Vector3 moveDirection, velocity;
     protected float y_velocity, currentSpeed;
 
-    protected bool gravityEnabled;
+    protected Vector2 firstPersonCameraRotation, playerTargetRotation;
+    protected float lookSenstivity, lookLimit;
 
+    protected bool gravityEnabled;
+    protected bool isThirdPerson => thirdPersonCamera.gameObject.activeSelf;
+    
+    protected virtual void Awake()
+    {
+        charController = gameObject.GetComponent<CharacterController>();
+
+        var world = World.DefaultGameObjectInjectionWorld;
+        entityManager = world.EntityManager;
+    }
+    protected virtual void Update()
+    {
+        if (!IsOwner || !IsLevelLoaded || charController == null) return;
+
+        float dt = Time.deltaTime;
+
+        ReadData();
+        MoveCharacter(dt);
+        HandleSounds();
+        UpdateAnimation();
+    }
+
+    protected virtual void LateUpdate()
+    {
+        if (!IsOwner || !IsLevelLoaded || charController == null) return;
+        UpdateFirstPersonCamera();
+    }
 
     [ClientRpc]
     public void EnableControllerClientRpc()
     {
         IsLevelLoaded = true;
-        if (TryGetComponent<FallDamageHandler>(out var fallHandler))
-        {
-            fallHandler.ResetFallTracking();
-        }
+        //if (TryGetComponent<FallDamageHandler>(out var fallHandler))
+        //{
+        //    fallHandler.ResetFallTracking();
+        //}
     }
 
     protected abstract void UpdateData();
@@ -39,7 +69,9 @@ public abstract class Controller : NetworkBehaviour, IMover
 
     protected abstract void UpdateAnimation();
 
-    public abstract void MoveCharacter();
+    public abstract void MoveCharacter(float dt);
+
+    protected abstract void HandleSounds();
     
     protected void ApplyGravity()
     {
@@ -63,16 +95,53 @@ public abstract class Controller : NetworkBehaviour, IMover
             after,
             10f * Time.deltaTime
         );
+        Debug.Log("rotated character");
     }
 
     public void Move(InputAction.CallbackContext ctx)
     {
         inputDirection = ctx.ReadValue<Vector2>();
         SetMoving(inputDirection != Vector2.zero);
+        Debug.Log("moving: " + inputDirection.x + ", " + inputDirection.y);
     }
     public void SetMoving(bool moving)
     {
         _misc.IsMoving = moving;
         UpdateData();
+    }
+    public void ToggleCamera(InputAction.CallbackContext ctx)
+    {
+        if (ctx.started && IsOwner)
+        {
+            if (isThirdPerson)
+            {
+                thirdPersonCamera.gameObject.SetActive(false);
+                firstPersonCamera.gameObject.SetActive(true);
+            }
+            else
+            {
+                thirdPersonCamera.gameObject.SetActive(true);
+                firstPersonCamera.gameObject.SetActive(false);
+            }
+        }
+    }
+    public void OnLook(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner) return;
+
+        Debug.Log("Look listened");
+        inputLook = ctx.ReadValue<Vector2>();
+    }
+    private void UpdateFirstPersonCamera()
+    {
+        if (firstPersonCamera == null || isThirdPerson) return;
+
+        firstPersonCameraRotation.x += inputLook.x * lookSenstivity;
+        firstPersonCameraRotation.y = Mathf.Clamp(firstPersonCameraRotation.y - inputLook.y * lookSenstivity, -lookLimit, lookLimit);
+
+        playerTargetRotation.x += inputLook.x * lookSenstivity;
+        transform.rotation = Quaternion.Euler(0f, playerTargetRotation.x, 0f);
+
+        firstPersonCamera.transform.rotation = Quaternion.Euler(firstPersonCameraRotation.y, firstPersonCameraRotation.x, 0f);
     }
 }

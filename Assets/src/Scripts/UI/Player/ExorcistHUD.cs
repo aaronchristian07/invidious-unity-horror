@@ -4,8 +4,7 @@ using UnityEngine.UI;
 
 public class ExorcistHUD : MonoBehaviour
 {
-    [SerializeField] private Slider healthSlider;
-    [SerializeField] private Slider breathSlider;
+    [SerializeField] private Slider healthSlider, breathSlider;
     [SerializeField] private CanvasGroup breathCanvasGroup;
     [SerializeField] private RawImage blood;
 

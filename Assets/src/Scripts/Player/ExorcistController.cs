@@ -1,5 +1,3 @@
-using Unity.Cinemachine;
-using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
@@ -7,7 +5,8 @@ using UnityEngine.InputSystem;
 
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
 {
-    [SerializeField] private CinemachineCamera firstPersonCamera, thirdPersonCamera;
+    [SerializeField] protected float JumpPower, SprintMultiplier, CrouchMultiplier;
+    
     private ExorcistInventory _inventory;
     private ExorcistAudio _exoAudio;
     
@@ -16,13 +15,10 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private Swimmer _swimmer;
     private LocalTransform localTransform;
 
-    private Vector2 firstPersonCameraRotation, playerTargetRotation;
-    private float lookSenstivity, lookLimit;
-
-    void Awake()
+    protected override void Awake()
     {
-        charController = gameObject.GetComponent<CharacterController>();
-        animatorManager = GetComponent<AnimatorManager>();
+        base.Awake();
+        exorcistAnimator = GetComponent<ExorcistAnimator>();
         _inventory = GetComponent<ExorcistInventory>();
         _exoAudio = GetComponent<ExorcistAudio>();
     }
@@ -35,8 +31,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         if (charController != null) charController.enabled = false;
 
         var input = GetComponent<PlayerInput>();
-        var world = World.DefaultGameObjectInjectionWorld;
-        entityManager = world.EntityManager;
 
         if (IsOwner || IsServer)
         {
@@ -95,6 +89,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             lookLimit = 89f;
             firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
             gravityEnabled = false;
+            PlayerUIManager.Instance.ActivateExorcistHUD();
         }
 
         else
@@ -105,14 +100,9 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         }
     }
 
-    void Update()
+    protected override void Update()
     {
-        if (!IsOwner || !IsLevelLoaded || charController == null) return;
-
-        ReadData();
-        MoveCharacter();
-        HandleSound();
-        UpdateAnimation();
+        base.Update();
 
         localTransform.Position = new float3(
             transform.position.x,
@@ -123,13 +113,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         localTransform.Scale = 1f;
         entityManager.SetComponentData(PlayerEntity, localTransform);
     }
-
-    private void LateUpdate()
-    {
-        if (!IsOwner || !IsLevelLoaded || charController == null) return;
-        UpdateFirstPersonCamera();
-    }
-    private void HandleSound()
+    protected override void HandleSounds()
     {
         _exoAudio.HandleSounds(
             new ExorcistAudio.ExorcistSoundStatesDto
@@ -141,19 +125,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 isSwimming = _swimmer.IsSwimming,
             }
         );
-    }
-
-    private void UpdateFirstPersonCamera()
-    {
-        if (firstPersonCamera == null || isThirdPerson) return;
-
-        firstPersonCameraRotation.x += inputLook.x * lookSenstivity;
-        firstPersonCameraRotation.y = Mathf.Clamp(firstPersonCameraRotation.y - inputLook.y * lookSenstivity, -lookLimit, lookLimit);
-
-        playerTargetRotation.x += inputLook.x * lookSenstivity;
-        transform.rotation = Quaternion.Euler(0f, playerTargetRotation.x, 0f);
-
-        firstPersonCamera.transform.rotation = Quaternion.Euler(firstPersonCameraRotation.y, firstPersonCameraRotation.x, 0f);
     }
 
     protected override void UpdateData()
@@ -175,8 +146,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     protected override void UpdateAnimation()
     {
-        animatorManager.UpdateAnimations(
-            new AnimatorManager.ExorcistAnimationStatesDto
+        exorcistAnimator.UpdateAnimations(
+            new ExorcistAnimator.ExorcistAnimationStatesDto
             {
                 inputDirection = inputDirection,
                 velocity = velocity,
@@ -190,7 +161,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         );
     }
 
-    public override void MoveCharacter()
+    public override void MoveCharacter(float dt)
     {
         if (!IsLevelLoaded)
         {
@@ -240,7 +211,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             {
                 targetSpeed *= _swimmer.SwimmingSpeedMultiplier;
             }
-            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, Acceleration * Time.deltaTime);
+            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, Acceleration * dt);
 
             // move
             moveDirection = fwdDirection * inputDirection.y + rightDirection * inputDirection.x;
@@ -276,27 +247,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         velocity.y = y_velocity;
 
-        charController.Move(velocity * Time.deltaTime);
+        charController.Move(velocity * dt);
     }
-    public void ToggleCamera(InputAction.CallbackContext ctx)
-    {
-        if (ctx.started && IsOwner)
-        {
-            if (isThirdPerson)
-            {
-                thirdPersonCamera.gameObject.SetActive(false);
-                firstPersonCamera.gameObject.SetActive(true);
-            }
-            else
-            {
-                thirdPersonCamera.gameObject.SetActive(true);
-                firstPersonCamera.gameObject.SetActive(false);
-            }
-        }
-    }
-
-    private bool isThirdPerson => thirdPersonCamera.gameObject.activeSelf;
-
     public void Jump(InputAction.CallbackContext ctx)
     {
         if (!IsOwner || _swimmer.IsSwimming || _exorcist.IsCrouching) return;
@@ -334,12 +286,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         SetCrouching(isCrouching);
     }
 
-    public void OnLook(InputAction.CallbackContext ctx)
-    {
-        if (!IsOwner) return;
-
-        inputLook = ctx.ReadValue<Vector2>();
-    }
     public void ToggleTorch(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;

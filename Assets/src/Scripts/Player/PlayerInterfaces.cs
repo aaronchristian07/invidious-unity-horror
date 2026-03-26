@@ -1,10 +1,9 @@
-using UnityEngine;
 using UnityEngine.InputSystem;
 
 public interface IMover
 {
     void Move(InputAction.CallbackContext ctx);
-    void MoveCharacter();
+    void MoveCharacter(float dt);
     void SetMoving(bool moving);
 }
 
@@ -12,7 +11,6 @@ public interface IExtraMover
 {
     void Sprint(InputAction.CallbackContext ctx);
     void SetSprinting(bool sprinting);
-    //void OnSprint();
     void Jump(InputAction.CallbackContext ctx);
     void Crouch(InputAction.CallbackContext ctx);
 }
@@ -35,7 +33,16 @@ public interface IHolder
     void SetHoldingItem(bool holding);
 }
 
-public interface IFlyer
-{ // For flying characters
-    void Fly();
+public interface IFlier
+{
+    void ToggleFly(InputAction.CallbackContext ctx);
+    void SetFlying(bool flying);
+}
+
+public interface IGhost
+{
+    void Scream();  // sound skill // E
+    void Appear();  // visible skill  // R
+    void Teleport();  // T
+
 }
