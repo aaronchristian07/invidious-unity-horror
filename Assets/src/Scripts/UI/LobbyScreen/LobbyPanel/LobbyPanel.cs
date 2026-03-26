@@ -4,8 +4,9 @@ using UnityEngine;
 
 public class LobbyPanel : MonoBehaviour
 {
-    [SerializeField] TextMeshProUGUI HostLobbyNameLabel, HostLobbyCodeLabel, ClientLobbyNameLabel, ClientLobbyCodeLabel;
-    [SerializeField] GameObject HostLobbyPanel, ClientLobbyPanel, CreateLobbyPanel, JoinLobbyPanel, KickedPopupPanel;
+    [SerializeField] TextMeshProUGUI HostLobbyNameLabel, HostLobbyCodeLabel, ClientLobbyNameLabel, ClientLobbyCodeLabel,
+        InfoPanelSubtitle;
+    [SerializeField] GameObject HostLobbyPanel, ClientLobbyPanel, CreateLobbyPanel, JoinLobbyPanel, InfoPanel;
 
     private LobbyManager lobbyManager;
     private LobbyData lobbyData;
@@ -79,17 +80,27 @@ public class LobbyPanel : MonoBehaviour
             EditLabels();
         }
     }
-    public void ShowKickedPopup()
-    {
-        HostLobbyPanel.SetActive(false);
-        ClientLobbyPanel.SetActive(false);
+    //public void ShowKickedPopup()
+    //{
+    //    HostLobbyPanel.SetActive(false);
+    //    ClientLobbyPanel.SetActive(false);
 
-        KickedPopupPanel.SetActive(true);    
-    }
+    //    KickedPopupPanel.SetActive(true);    
+    //}
 
     public void HideLobbyPanel()
     {
         HostLobbyPanel.gameObject.SetActive(false);
         ClientLobbyPanel.gameObject.SetActive(false);
+    }
+
+    public void ShowInfoPopup(string message)
+    {
+
+        HostLobbyPanel.SetActive(false);
+        ClientLobbyPanel.SetActive(false);
+
+        InfoPanel.SetActive(true);
+        InfoPanelSubtitle.text = message;
     }
 }

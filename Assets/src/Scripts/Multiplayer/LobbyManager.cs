@@ -24,13 +24,14 @@ public class LobbyManager : MonoBehaviour
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
     private string userID;
 
-    private bool isLeftLobby;
+    private bool isLeftLobby, _alreadyLeft;
 
     private void Awake()
     {
         lobbyPanel = GetComponent<LobbyPanel>();
         lobbyListManager = GetComponent<LobbyListManager>();
         isLeftLobby = false;
+        _alreadyLeft = false;
     }
 
     public async void Start()
@@ -105,13 +106,19 @@ public class LobbyManager : MonoBehaviour
             lobby = await LobbyService.Instance.GetLobbyAsync(lobby.Id);
 
             string kickKey = "KickedMessage_" + AuthenticationService.Instance.PlayerId;
-            //Debug.Log("kick key: " + kickKey);
             if (lobby.Data != null && lobby.Data.ContainsKey(kickKey))
             {
-                string reason = lobby.Data[kickKey].Value;
-                OnLocalPlayerKicked();
+                string message = lobby.Data[kickKey].Value;
+                OnLocalPlayerKicked(message);
             }
-
+            
+            if (lobby.Data != null && lobby.Data.ContainsKey("HostLeft"))
+            {
+                string message = lobby.Data["HostLeft"].Value;
+                OnHostLeft(message);
+                return;
+            }
+            
             Debug.Log("lobby data refreshed");
         }
         catch (LobbyServiceException e)
@@ -127,7 +134,7 @@ public class LobbyManager : MonoBehaviour
             }
 
             Debug.Log("kicked by catch error");
-            OnLocalPlayerKicked();
+            OnLocalPlayerKicked("You have been removed from the room! :0");
         }
     }
 
@@ -261,7 +268,8 @@ public class LobbyManager : MonoBehaviour
             UpdateLobbyOptions options = new UpdateLobbyOptions
             {
                 Data = new Dictionary<string, DataObject> { 
-                    { "KickedMessage_" + playerToKickId, new DataObject(DataObject.VisibilityOptions.Member, "kick") }
+                    { "KickedMessage_" + playerToKickId,
+                        new DataObject(DataObject.VisibilityOptions.Member, "You have been removed from the room!") }
                 }
             };
             await LobbyService.Instance.UpdateLobbyAsync(lobby.Id, options);
@@ -273,16 +281,23 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    private void OnLocalPlayerKicked()
+    private void OnLocalPlayerKicked(string message)
     {
         lobby = null;
-        lobbyPanel.ShowKickedPopup();
+        lobbyPanel.ShowInfoPopup(message);
     }
 
     private void OnLocalPlayerLeft()
     {
         lobby = null;
         lobbyPanel.HideLobbyPanel();
+    }
+    private void OnHostLeft(string message)
+    {
+        LeaveLobby();
+        _alreadyLeft = false;
+        lobby = null;
+        lobbyPanel.ShowInfoPopup(message);
     }
 
     public async void LeaveLobby()
@@ -291,6 +306,20 @@ public class LobbyManager : MonoBehaviour
 
         try
         {
+            if (lobby.HostId == AuthenticationService.Instance.PlayerId && !_alreadyLeft)
+            {
+                Debug.Log("Host is leaving, updating lobby data...");
+                UpdateLobbyOptions options = new UpdateLobbyOptions
+                    {
+                        Data = new Dictionary<string, DataObject> {
+                        { "HostLeft", new DataObject(DataObject.VisibilityOptions.Member, "The host has left the lobby!") }
+                    }
+                };
+                await LobbyService.Instance.UpdateLobbyAsync(lobby.Id, options);
+                _alreadyLeft = true;
+                return;
+            }
+
             await LobbyService.Instance.RemovePlayerAsync(lobby.Id, AuthenticationService.Instance.PlayerId);
             NetworkManager.Singleton.Shutdown();
             Debug.Log("left lobby");
