@@ -2,6 +2,7 @@ using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static GhostSkills;
 
 public class KuntiController : Controller, IFlier
 {
@@ -9,8 +10,9 @@ public class KuntiController : Controller, IFlier
     private KuntiAnimator _kuntiAnimator;
     private RendererManager _rendererManager;
 
-    private Flier _flier;
     private LocalTransform localTransform;
+    private Flier _flier;
+    private GhostSkillCooldownComponent _cd;
 
     [SerializeField] private float flyHeight = 10f, flyVerticalSpeed = 5f;
 
@@ -44,9 +46,10 @@ public class KuntiController : Controller, IFlier
         if (IsOwner || IsServer)
         {
             PlayerEntity = entityManager.CreateEntity(
+                typeof(LocalTransform),
                 typeof(UniversalMisc),
                 typeof(Flier),
-                typeof(LocalTransform)
+                typeof(GhostSkillCooldownComponent)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
             {
@@ -64,6 +67,16 @@ public class KuntiController : Controller, IFlier
             entityManager.SetComponentData(PlayerEntity, new Flier
             {
                 IsFlying = false,
+            });
+            entityManager.SetComponentData(PlayerEntity, new GhostSkillCooldownComponent
+            {
+                ScreamMax = 15f,
+                AppearMax = 20f,
+                TeleportMax = 20f,
+                AttackMax = 30f,
+                SpecialMax = 35f,
+                VisibilityDurationLeft = 1f,
+                IsCurrentlyVisible = false,
             });
 
             ReadData();
@@ -122,12 +135,14 @@ public class KuntiController : Controller, IFlier
     {
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _flier);
+        entityManager.SetComponentData(PlayerEntity, _cd);
     }
 
     protected override void ReadData()
     {
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
         _flier = entityManager.GetComponentData<Flier>(PlayerEntity);
+        _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);
     }
 
     protected override void UpdateAnimation()
@@ -240,25 +255,20 @@ public class KuntiController : Controller, IFlier
         }
     }
 
-    //public void FlyDown(InputAction.CallbackContext ctx)
-    //{
-    //    if (!IsOwner || !_flier.IsFlying || _startedFlying) return;
-
-    //    if (ctx.performed)
-    //    {
-    //        Debug.Log("down performed: " + ctx.ToString());
-    //        _inputY = -1f;
-    //    }
-    //    else
-    //    {
-    //        Debug.Log("down not performed: " + ctx.ToString());
-    //        _inputY = 0f;
-    //    }
-    //}
-
     public void SetFlying(bool flying)
     {
         _flier.IsFlying = flying;
+        UpdateData();
+    }
+
+    public void UpdateAllTimers(GhostCooldownDto dto)
+    {
+        _cd.ScreamTimer = dto.ScreamTimer;
+        _cd.AppearTimer = dto.AppearTimer;
+        _cd.TeleportTimer = dto.TeleportTimer;
+        _cd.AttackTimer = dto.AttackTimer;
+        _cd.SpecialTimer = dto.SpecialTimer;
+
         UpdateData();
     }
 }
