@@ -1,5 +1,6 @@
 using Unity.Cinemachine;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -28,10 +29,14 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public override void OnNetworkSpawn()
     {
+        Vector3 spawnPos = new Vector3(26f, 10f, 38f);
+        transform.position = spawnPos;
+
+        if (charController != null) charController.enabled = false;
+
         var input = GetComponent<PlayerInput>();
         var world = World.DefaultGameObjectInjectionWorld;
         entityManager = world.EntityManager;
-        transform.position = new Vector3(27, 10, 39);  // hard code for spawnpoint
 
         if (IsOwner || IsServer)
         {
@@ -41,6 +46,13 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 typeof(Climber),
                 typeof(Swimmer),
                 typeof(LocalTransform)
+            );
+            entityManager.SetComponentData(PlayerEntity, new LocalTransform
+                {
+                    Position = new float3(spawnPos.x, spawnPos.y, spawnPos.z),
+                    Rotation = quaternion.identity,
+                    Scale = 1f
+                }
             );
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
@@ -69,12 +81,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             });
 
             ReadData();
-            localTransform = entityManager.GetComponentData<LocalTransform>(PlayerEntity);
         }
 
+        if (charController != null) charController.enabled = true;
         firstPersonCamera.gameObject.SetActive(false);
-
-
+        
         if (IsOwner)
         {
             if (input != null) input.enabled = true;
@@ -83,7 +94,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             lookSenstivity = 0.1f;
             lookLimit = 89f;
             firstPersonCameraRotation = playerTargetRotation = Vector2.zero;
-
             gravityEnabled = false;
         }
 
@@ -103,8 +113,14 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         MoveCharacter();
         HandleSound();
         UpdateAnimation();
-        
-        localTransform.Position = transform.position;
+
+        localTransform.Position = new float3(
+            transform.position.x,
+            transform.position.y,
+            transform.position.z
+        );
+        localTransform.Rotation = transform.rotation;
+        localTransform.Scale = 1f;
         entityManager.SetComponentData(PlayerEntity, localTransform);
     }
 
@@ -146,8 +162,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         entityManager.SetComponentData(PlayerEntity, _exorcist);
         entityManager.SetComponentData(PlayerEntity, _climber);
         entityManager.SetComponentData(PlayerEntity, _swimmer);
-        localTransform.Position = transform.position;
-        entityManager.SetComponentData(PlayerEntity, localTransform);
+        //localTransform.Position = transform.position;
+        //entityManager.SetComponentData(PlayerEntity, localTransform);
     }
 
     protected override void ReadData()

@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using System.Threading;
 using Unity.Services.Lobbies.Models;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class LobbyListManager : MonoBehaviour
@@ -35,6 +33,8 @@ public class LobbyListManager : MonoBehaviour
 
     public void UpdateLobbyListUI(List<Lobby> lobbies)
     {
+        if (lobbyListContainer == null) return;
+
         foreach (Transform child in lobbyListContainer)
         {
             Destroy(child.gameObject);
@@ -42,6 +42,7 @@ public class LobbyListManager : MonoBehaviour
 
         foreach (Lobby lobby in lobbies)
         {
+            if (lobbyListContainer == null) return;
             GameObject entry = Instantiate(lobbyEntryPrefab, lobbyListContainer);
             entry.GetComponent<LobbyListEntry>().Setup(lobby, lobbyManager);
         }

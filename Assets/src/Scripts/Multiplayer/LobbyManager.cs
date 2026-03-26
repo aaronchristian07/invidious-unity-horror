@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using Unity.Netcode;
 using Unity.Services.Authentication;
@@ -12,21 +11,26 @@ public class LobbyManager : MonoBehaviour
 {
     [SerializeField] TMP_InputField UsernameField, RoomNameField, LobbyCodeField;
     [SerializeField] GameObject PrivateCheckbox, hostPanel, clientPanel;
+    [SerializeField] PayloadManager PayloadManager;
     
     private string username, roomName, lobbyToJoinCode;
     private bool lobbyIsPrivate;
 
     private LobbyPanel lobbyPanel;
-    private LobbyData lobbyData;
+    private LobbyListManager lobbyListManager;
+    private List<Lobby> queryLobbyList = new List<Lobby>();
 
     private Lobby lobby;
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
     private string userID;
 
+    private bool isLeftLobby;
+
     private void Awake()
     {
         lobbyPanel = GetComponent<LobbyPanel>();
-        lobbyData = GetComponent<LobbyData>();
+        lobbyListManager = GetComponent<LobbyListManager>();
+        isLeftLobby = false;
     }
 
     public async void Start()
@@ -95,17 +99,35 @@ public class LobbyManager : MonoBehaviour
     private async void UpdateLobbyData()
     {
         if (lobby == null) return;
-        
+
         try
         {
             lobby = await LobbyService.Instance.GetLobbyAsync(lobby.Id);
+
+            string kickKey = "KickedMessage_" + AuthenticationService.Instance.PlayerId;
+            //Debug.Log("kick key: " + kickKey);
+            if (lobby.Data != null && lobby.Data.ContainsKey(kickKey))
+            {
+                string reason = lobby.Data[kickKey].Value;
+                OnLocalPlayerKicked();
+            }
+
             Debug.Log("lobby data refreshed");
         }
         catch (LobbyServiceException e)
         {
             Debug.Log("update lobby error " + e);
-            lobbyPanel.ShowKickedPopup();
-            lobby = null;
+
+            if (isLeftLobby)
+            {
+                isLeftLobby = false;
+                Debug.Log("e left lobby dont kick");
+                OnLocalPlayerLeft();
+                return;
+            }
+
+            Debug.Log("kicked by catch error");
+            OnLocalPlayerKicked();
         }
     }
 
@@ -134,6 +156,7 @@ public class LobbyManager : MonoBehaviour
                 Player = GetPlayer()
             };
             lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
+            PayloadManager.SetupConnectionPayload();
             NetworkManager.Singleton.StartHost();
 
             Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers + " " + username + " " + lobbyIsPrivate);
@@ -185,6 +208,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyToJoinCode, options);
+            PayloadManager.SetupConnectionPayload();
             NetworkManager.Singleton.StartClient();
             success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by code " + lobbyToJoinCode);
@@ -200,11 +224,47 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
+    public async void JoinLobbyById(string lobbyToJoinId)
+    {
+        // cannot join lobby if in one already
+        if (lobby != null) return;
+
+        bool success = false;
+        try
+        {
+            JoinLobbyByIdOptions options = new JoinLobbyByIdOptions
+            {
+                Player = GetPlayer()
+            };
+
+            lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyToJoinId, options);
+            PayloadManager.SetupConnectionPayload();
+            NetworkManager.Singleton.StartClient();
+            success = true;
+            Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by ID " + lobbyToJoinId);
+        }
+        catch (LobbyServiceException e)
+        {
+            Debug.Log(e);
+        }
+        finally
+        {
+            lobbyPanel.OnHandleJoinLobby(success);
+        }
+    }
+
     public async void KickPlayer(string playerToKickId) {
         if (lobby == null) return;
         
         try
         {
+            UpdateLobbyOptions options = new UpdateLobbyOptions
+            {
+                Data = new Dictionary<string, DataObject> { 
+                    { "KickedMessage_" + playerToKickId, new DataObject(DataObject.VisibilityOptions.Member, "kick") }
+                }
+            };
+            await LobbyService.Instance.UpdateLobbyAsync(lobby.Id, options);
             await LobbyService.Instance.RemovePlayerAsync(lobby.Id, playerToKickId);
         }
         catch (LobbyServiceException e)
@@ -219,6 +279,12 @@ public class LobbyManager : MonoBehaviour
         lobbyPanel.ShowKickedPopup();
     }
 
+    private void OnLocalPlayerLeft()
+    {
+        lobby = null;
+        lobbyPanel.HideLobbyPanel();
+    }
+
     public async void LeaveLobby()
     {
         if (lobby == null) return;
@@ -226,8 +292,10 @@ public class LobbyManager : MonoBehaviour
         try
         {
             await LobbyService.Instance.RemovePlayerAsync(lobby.Id, AuthenticationService.Instance.PlayerId);
+            NetworkManager.Singleton.Shutdown();
             Debug.Log("left lobby");
             lobby = null;
+            isLeftLobby = true;
         }
         catch (LobbyServiceException e)
         {
@@ -262,17 +330,47 @@ public class LobbyManager : MonoBehaviour
 
     public string GetLobbyName()
     {
-        if (lobby == null) return "null";
+        if (lobby == null) return "null name";
 
-        Debug.Log("naem: " + lobby.Name);
+        Debug.Log("name: " + lobby.Name);
         return lobby.Name;
     }
 
     public string GetLobbyCode()
     {
-        if (lobby == null) return "null";
+        if (lobby == null) return "null code";
 
         Debug.Log("code: " + lobby.LobbyCode);
         return lobby.LobbyCode;
+    }
+
+    public async void RefreshLobbyList()
+    {
+        try
+        {
+            QueryLobbiesOptions options = new QueryLobbiesOptions
+            {
+                Count = 25,
+                Filters = new List<QueryFilter>
+                {
+                    new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT),
+                },
+                Order = new List<QueryOrder>
+                {
+                    new QueryOrder(asc: false, field: QueryOrder.FieldOptions.Created)
+                }
+            };
+
+            QueryResponse response = await LobbyService.Instance.QueryLobbiesAsync(options);
+            queryLobbyList = response.Results;
+
+            Debug.Log("Lobbies found: " + queryLobbyList.Count);
+
+            lobbyListManager.UpdateLobbyListUI(queryLobbyList);
+        }
+        catch (LobbyServiceException e)
+        {
+            Debug.Log(e);
+        }
     }
 }

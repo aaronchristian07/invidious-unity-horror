@@ -29,6 +29,15 @@ public class FallDamageHandler : NetworkBehaviour
 
     private void Update()
     {
+        if (!IsReady)
+        {
+            _highestY = transform.position.y;
+            _wasGrounded = _controller.isGrounded;
+            return;
+        }
+
+        //Debug.Log("FALL DAMAGE update");
+
         if (_entity == Entity.Null)
         {
             InitializePlayerLink();
@@ -40,12 +49,6 @@ public class FallDamageHandler : NetworkBehaviour
             _highestY = transform.position.y;
         }
 
-        if (!_controller.enabled)
-        {
-            _highestY = transform.position.y;
-            _wasGrounded = _controller.isGrounded;
-            return;
-        }
 
         // for jumping
         if (!_controller.isGrounded)
@@ -73,12 +76,16 @@ public class FallDamageHandler : NetworkBehaviour
         //{
         //    _entity = query.GetSingletonEntity();
         //}
-        
+        //Debug.Log("FALL DAMAGE initialize");
         _entity = _exoController.PlayerEntity;
     }
 
     void ReadData()
     {
+        if (!IsReady) return;
+
+        //Debug.Log("FALL DAMAGE Read");
+        
         _swimmer = default;
 
         if (_entityManager.HasComponent<Swimmer>(_entity))
@@ -89,7 +96,9 @@ public class FallDamageHandler : NetworkBehaviour
 
     private void HandleFall()
     {
-        //if (SceneManager.GetActiveScene().name == "MenuScene") return;
+        if (!IsReady) return;
+        
+        //Debug.Log("FALL DAMAGE HandleFall");
         float dist = FallDistance;
         //Debug.Log("highest " + _highestY + " curent " + transform.position.y + " distance " + dist + " isSwimming " + _swimmer.IsSwimming);
         if (dist > lethalHeight && !_swimmer.IsSwimming)
@@ -100,6 +109,10 @@ public class FallDamageHandler : NetworkBehaviour
 
     private void ApplyDamage(int amount)
     {
+        Debug.Log("FALL DAMAGE Apply");
+        
+        if (!IsReady) return;
+
         if (_exoController != null)
         {
             _exoController.ApplyDamageFromFall(amount);
@@ -116,7 +129,11 @@ public class FallDamageHandler : NetworkBehaviour
 
     public void ResetFallTracking()
     {
+        //Debug.Log("FALL DAMAGE reset");
+        
         _highestY = transform.position.y;
         _wasGrounded = true;
     }
+
+    private bool IsReady => _controller.enabled && _exoController.IsLevelLoaded;
 }
