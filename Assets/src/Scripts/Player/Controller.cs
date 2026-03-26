@@ -22,6 +22,8 @@ public abstract class Controller : NetworkBehaviour, IMover
     protected Vector3 moveDirection, velocity;
     protected float y_velocity, currentSpeed;
 
+    protected float dt;
+
     protected Vector2 firstPersonCameraRotation, playerTargetRotation;
     protected float lookSenstivity, lookLimit;
 
@@ -39,10 +41,10 @@ public abstract class Controller : NetworkBehaviour, IMover
     {
         if (!IsOwner || !IsLevelLoaded || charController == null) return;
 
-        float dt = Time.deltaTime;
+        dt = Time.deltaTime;
 
         ReadData();
-        MoveCharacter(dt);
+        MoveCharacter();
         HandleSounds();
         UpdateAnimation();
     }
@@ -69,7 +71,7 @@ public abstract class Controller : NetworkBehaviour, IMover
 
     protected abstract void UpdateAnimation();
 
-    public abstract void MoveCharacter(float dt);
+    public abstract void MoveCharacter();
 
     protected abstract void HandleSounds();
     

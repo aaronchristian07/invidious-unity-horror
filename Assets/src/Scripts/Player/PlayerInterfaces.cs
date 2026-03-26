@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 public interface IMover
 {
     void Move(InputAction.CallbackContext ctx);
-    void MoveCharacter(float dt);
+    void MoveCharacter();
     void SetMoving(bool moving);
 }
 

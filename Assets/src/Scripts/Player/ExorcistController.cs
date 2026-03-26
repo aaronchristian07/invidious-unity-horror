@@ -161,7 +161,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         );
     }
 
-    public override void MoveCharacter(float dt)
+    public override void MoveCharacter()
     {
         if (!IsLevelLoaded)
         {

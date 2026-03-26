@@ -10,13 +10,18 @@ public class KuntiController : Controller, IFlier
     private Flier _flier;
     private LocalTransform localTransform;
 
-    [SerializeField] private float flyHeight = 10f;
-    private float _targetHeight;
+    [SerializeField] private float flyHeight = 10f, flyVerticalSpeed = 5f;
+
+    [SerializeField] private float _inputY, _targetHeight, _firstTargetHeight;
+    private bool _startedFlying;
+
     protected override void Awake()
     {
         base.Awake();
         _kuntiAnimator = GetComponent<KuntiAnimator>();
         //_kuntiAudio = GetComponent<KuntiAudio>();
+
+        _startedFlying = false;
     }
 
     public override void OnNetworkSpawn()
@@ -129,7 +134,7 @@ public class KuntiController : Controller, IFlier
         );
     }
 
-    public override void MoveCharacter(float dt)
+    public override void MoveCharacter()
     {
         if (!IsLevelLoaded)
         {
@@ -162,7 +167,14 @@ public class KuntiController : Controller, IFlier
         if (_flier.IsFlying)
         {
             gravityEnabled = false;
-            float newY = Mathf.MoveTowards(transform.position.y, _targetHeight, 10f * dt);
+
+            _targetHeight += (_inputY * flyVerticalSpeed * dt);
+            
+            float newY = Mathf.MoveTowards(transform.position.y, _targetHeight, dt * 10f);
+
+            if (_startedFlying && newY == _firstTargetHeight)
+                _startedFlying = false;
+
             y_velocity = (newY - transform.position.y) / dt;
         }
         else
@@ -184,24 +196,61 @@ public class KuntiController : Controller, IFlier
     {
         if (!IsOwner) return;
 
-        if (ctx.started)
+        if (ctx.performed)
         {
             Debug.Log("fly listened started");
             if (!_flier.IsFlying)
             {
+                _startedFlying = true;
                 _targetHeight = transform.position.y + flyHeight;
+                _firstTargetHeight = _targetHeight;
                 SetFlying(true);
             }
             else
             {
                 SetFlying(false);
+                _inputY = 0;
             }
         }
     }
+    
+    public void FlyVertical(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner || !_flier.IsFlying ||_startedFlying)
+        {
+            _inputY = 0;
+            return;
+        }
+
+        if (ctx.performed)
+        {
+            _inputY = ctx.ReadValue<float>();
+        }
+        else
+        {
+            _inputY = 0;
+        }
+    }
+
+    //public void FlyDown(InputAction.CallbackContext ctx)
+    //{
+    //    if (!IsOwner || !_flier.IsFlying || _startedFlying) return;
+
+    //    if (ctx.performed)
+    //    {
+    //        Debug.Log("down performed: " + ctx.ToString());
+    //        _inputY = -1f;
+    //    }
+    //    else
+    //    {
+    //        Debug.Log("down not performed: " + ctx.ToString());
+    //        _inputY = 0f;
+    //    }
+    //}
 
     public void SetFlying(bool flying)
     {
-        _flier.IsFlying= flying;
+        _flier.IsFlying = flying;
         UpdateData();
     }
 }
