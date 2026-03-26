@@ -7,6 +7,8 @@ public class KuntiController : Controller, IFlier
 {
     private KuntiAudio _kuntiAudio;
     private KuntiAnimator _kuntiAnimator;
+    private RendererManager _rendererManager;
+
     private Flier _flier;
     private LocalTransform localTransform;
 
@@ -22,6 +24,7 @@ public class KuntiController : Controller, IFlier
         //_kuntiAudio = GetComponent<KuntiAudio>();
 
         _startedFlying = false;
+        _rendererManager = GetComponent<RendererManager>();
     }
 
     public override void OnNetworkSpawn()
@@ -103,6 +106,11 @@ public class KuntiController : Controller, IFlier
         localTransform.Rotation = transform.rotation;
         localTransform.Scale = 1f;
         entityManager.SetComponentData(PlayerEntity, localTransform);
+    }
+
+    private void Start()
+    {
+        _rendererManager.SetVisibility(false);
     }
 
     protected override void HandleSounds()
