@@ -1,32 +1,28 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class KuntiAudio : AudioManager, IGhostAudio
+public class KuntiAudio : NetworkBehaviour, IGhostAudio
 {
+    [SerializeField] private AudioSource _audioSource;
     [SerializeField] AudioClip _screamSound;
 
-    protected override void Update()
+    [Range(0, 1)][SerializeField] private float baseVolume = 0.5f;
+
+    [ServerRpc]
+    private void PlayScreamServerRpc(float volume)
     {
-        return;
+        PlayScreamRpc(volume);
     }
 
-    public override void HandleSounds(ISoundDto dto)
+    [Rpc(SendTo.Everyone)]
+    private void PlayScreamRpc(float volume)
     {
-        throw new System.NotImplementedException();
-    }
-
-    protected override void InitializePlayerLink()
-    {
-        throw new System.NotImplementedException();
-    }
-
-    protected override void ReadData()
-    {
-        throw new System.NotImplementedException();
+        AudioClip clip = _screamSound;
+        _audioSource.PlayOneShot(clip, volume);
     }
 
     public void PlayScream()
     {
-        SetClipToBePlayed(_screamSound);
-        PlaySoundServerRpc(baseVolume);
+        PlayScreamServerRpc(baseVolume);
     }
 }

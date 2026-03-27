@@ -39,6 +39,8 @@ public interface IFlier
     void SetFlying(bool flying);
 }
 
+public interface ISoundDto { }
+
 public interface IGhost
 {
     void Scream();  // sound skill // E

@@ -1,6 +1,8 @@
+using Unity.Entities;
+using Unity.Netcode;
 using UnityEngine;
 
-public class ExorcistAudio : AudioManager
+public class ExorcistAudio : NetworkBehaviour
 {
     public struct ExorcistSoundStatesDto: ISoundDto
     {
@@ -8,33 +10,69 @@ public class ExorcistAudio : AudioManager
         public bool isGrounded, isSprinting, isCrouching, isSwimming;
     }
 
+    [SerializeField] private AudioSource _audioSource;
     [SerializeField] private AudioClip[] walkSounds, swimSounds, hurtSounds;
+    private AudioClip _clipToBePlayed;
 
-    private ExorcistSoundStatesDto _ss;
+    [Range(0, 1)][SerializeField] private float walkVolume = 0.5f;
+    [Range(0, 1)][SerializeField] private float runVolume = 1.0f;
+    [Range(0, 1)][SerializeField] private float crouchVolume = 0.2f;
+
+    private Entity _playerEntity;
+    private EntityManager _entityManager;
     private UniversalMisc _misc;
+    
+    private ExorcistSoundStatesDto _ss;
 
     private ExorcistController _exoController;
 
     private float footstepTimer, swimTimer;
     private float baseStepSpeed = 0.5f;
     private int currHealth;
+    
+    private bool _isInitialized;
 
-    [Range(0, 1)][SerializeField] private float walkVolume = 0.5f;
-    [Range(0, 1)][SerializeField] private float runVolume = 1.0f;
-    [Range(0, 1)][SerializeField] private float crouchVolume = 0.2f;
+    [Range(0, 1)][SerializeField] private float baseVolume = 0.5f;
 
-    protected override void Awake()
+    private void Awake()
     {
-        base.Awake();
+        _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+
+        _isInitialized = false;
+
         _exoController = GetComponent<ExorcistController>();
     }
 
-    protected override void InitializePlayerLink()
+    private void Update()
+    {
+        if (_playerEntity == Entity.Null || !_isInitialized)
+        {
+            InitializePlayerLink();
+            if (_playerEntity == Entity.Null) return;
+        }
+
+        ReadData();
+    }
+
+    [ServerRpc]
+    private void PlaySoundServerRpc(float volume)
+    {
+        PlaySoundRpc(volume);
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void PlaySoundRpc(float volume)
+    {
+        _audioSource.PlayOneShot(_clipToBePlayed, volume);
+    }
+
+
+    private void InitializePlayerLink()
     {
         _playerEntity = _exoController.PlayerEntity;
     }
 
-    protected override void ReadData()
+    private void ReadData()
     {
         _misc = default;
 
@@ -50,7 +88,7 @@ public class ExorcistAudio : AudioManager
         }
     }
     
-    public override void HandleSounds(ISoundDto dto)
+    public void HandleSounds(ISoundDto dto)
     {
         if (dto is ExorcistSoundStatesDto exoDto)
         {
@@ -90,9 +128,21 @@ public class ExorcistAudio : AudioManager
         if (isSprinting) volume = runVolume;
         else if (isCrouching) volume = crouchVolume;
 
-        SetClipToBePlayed(walkSounds[Random.Range(0, walkSounds.Length)]);
+        PlayFootstepServerRpc(volume);
+    }
+    
+    [ServerRpc]
+    private void PlayFootstepServerRpc(float volume)
+    {
+        PlayFootstepRpc(volume);
+    }
 
-        PlaySoundServerRpc(volume);
+
+    [Rpc(SendTo.Everyone)]
+    private void PlayFootstepRpc(float volume)
+    {
+        AudioClip clip = walkSounds[Random.Range(0, walkSounds.Length)];
+        _audioSource.PlayOneShot(clip, volume);
     }
 
     private void HandleSwimming(float dt)
@@ -122,9 +172,21 @@ public class ExorcistAudio : AudioManager
         if (isSprinting) volume = runVolume;
         else if (isIdle) volume = crouchVolume;
 
-        SetClipToBePlayed(swimSounds[Random.Range(0, swimSounds.Length)]);
+        PlaySwimmingServerRpc(volume);
+    }
 
-        PlaySoundServerRpc(volume);
+    [ServerRpc]
+    private void PlaySwimmingServerRpc(float volume)
+    {
+        PlaySwimmingRpc(volume);
+    }
+
+
+    [Rpc(SendTo.Everyone)]
+    private void PlaySwimmingRpc(float volume)
+    {
+        AudioClip clip = swimSounds[Random.Range(0, swimSounds.Length)];
+        _audioSource.PlayOneShot(clip, volume);
     }
 
     private void HandleHealthChange()
@@ -132,26 +194,38 @@ public class ExorcistAudio : AudioManager
         if (_misc.Health != currHealth)
         {
             if (_misc.Health < currHealth)
-                PlayHurt();
+                PlayHurtServerRpc(baseVolume);
             else
-                PlayHeal();
+                PlayHealServerRpc(baseVolume);
             
             currHealth = _misc.Health;
         }
     }
 
-    private void PlayHurt()
+    [ServerRpc]
+    private void PlayHurtServerRpc(float volume)
     {
-        if (!IsOwner) return;
-
-        float volume = baseVolume;
-        SetClipToBePlayed(hurtSounds[Random.Range(0, hurtSounds.Length)]);
-
-        PlaySoundServerRpc(volume);
+        PlayHurtRpc(volume);
     }
 
-    private void PlayHeal()
+    [ServerRpc]
+    private void PlayHealServerRpc(float volume)
     {
-        if (!IsOwner) return;
+        PlayHealRpc(volume);
+    }
+
+
+    [Rpc(SendTo.Everyone)]
+    private void PlayHurtRpc(float volume)
+    {
+        AudioClip clip = hurtSounds[Random.Range(0, hurtSounds.Length)];
+        _audioSource.PlayOneShot(clip, volume);
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void PlayHealRpc(float volume)
+    {
+        //AudioClip clip = healSounds[Random.Range(0, healSounds.Length)];
+        //_audioSource.PlayOneShot(clip, volume);
     }
 }
