@@ -1,4 +1,6 @@
+using Unity.Entities;
 using UnityEngine.InputSystem;
+using static GhostSkills;
 
 public interface IMover
 {
@@ -18,8 +20,6 @@ public interface IExtraMover
 public interface IClimber
 {
     void Climb(InputAction.CallbackContext ctx);
-    //void SetClimbing(bool climbing);
-    // no SetClimbing since it's handled by ClimbDetectionSystem.cs
 }
 
 public interface ISwimmer
@@ -44,5 +44,10 @@ public interface IGhost
     void Scream();  // sound skill // E
     void Appear();  // visible skill  // R
     void Teleport();  // T
+}
 
+public interface IGhostController
+{
+    public Entity PlayerEntity { get; }
+    public void UpdateAllTimers(GhostCooldownDto dto);
 }

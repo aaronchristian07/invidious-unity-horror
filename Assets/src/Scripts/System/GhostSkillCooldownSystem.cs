@@ -7,24 +7,39 @@ public partial struct GhostSkillCooldownSystem : ISystem
     {
         float dt = SystemAPI.Time.DeltaTime;
 
-        foreach (var cooldown in SystemAPI.Query<RefRW<GhostSkillCooldownComponent>>())
+        foreach (var (cooldown, rMan) in
+            SystemAPI.Query<RefRW<GhostSkillCooldownComponent>, RendererManagerReference>())
         {
             cooldown.ValueRW.ScreamTimer = Mathf.Max(0, cooldown.ValueRO.ScreamTimer - dt);
-
             cooldown.ValueRW.AppearTimer = Mathf.Max(0, cooldown.ValueRO.AppearTimer - dt);
-            if (cooldown.ValueRO.VisibilityDurationLeft > 0)
-            {
-                cooldown.ValueRW.VisibilityDurationLeft -= dt;
-                if (cooldown.ValueRW.VisibilityDurationLeft <= 0)
-                {
-                    cooldown.ValueRW.IsCurrentlyVisible = false;
-                    // rendeder mananager
-                }
-            }
-            
             cooldown.ValueRW.TeleportTimer = Mathf.Max(0, cooldown.ValueRO.TeleportTimer - dt);
             cooldown.ValueRW.AttackTimer = Mathf.Max(0, cooldown.ValueRO.AttackTimer - dt);
             cooldown.ValueRW.SpecialTimer = Mathf.Max(0, cooldown.ValueRO.SpecialTimer - dt);
+
+            UpdateVisibility(ref cooldown.ValueRW, rMan, dt);
         }
+    }
+
+    private void UpdateVisibility(ref GhostSkillCooldownComponent cooldown, RendererManagerReference rMan, float dt)
+    {
+        float durationLeft = cooldown.VisibilityDurationLeft;
+
+        if (durationLeft > 0)
+        {
+            durationLeft -= dt;
+
+            if (durationLeft <= 0)
+            {
+                durationLeft = 0;
+                cooldown.IsCurrentlyVisible = false;
+
+                if (rMan.RendererManager.Value != null)
+                {
+                    rMan.RendererManager.Value.SetVisibility(false);
+                }
+            }
+        }
+
+        cooldown.VisibilityDurationLeft = durationLeft;
     }
 }

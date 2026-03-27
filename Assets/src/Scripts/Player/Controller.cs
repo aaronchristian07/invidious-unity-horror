@@ -97,14 +97,12 @@ public abstract class Controller : NetworkBehaviour, IMover
             after,
             10f * Time.deltaTime
         );
-        Debug.Log("rotated character");
     }
 
     public void Move(InputAction.CallbackContext ctx)
     {
         inputDirection = ctx.ReadValue<Vector2>();
         SetMoving(inputDirection != Vector2.zero);
-        Debug.Log("moving: " + inputDirection.x + ", " + inputDirection.y);
     }
     public void SetMoving(bool moving)
     {
@@ -131,7 +129,6 @@ public abstract class Controller : NetworkBehaviour, IMover
     {
         if (!IsOwner) return;
 
-        Debug.Log("Look listened");
         inputLook = ctx.ReadValue<Vector2>();
     }
     private void UpdateFirstPersonCamera()

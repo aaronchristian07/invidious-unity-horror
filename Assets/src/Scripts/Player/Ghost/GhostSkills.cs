@@ -1,8 +1,9 @@
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-public class GhostSkills : NetworkBehaviour
+public abstract class GhostSkills : NetworkBehaviour
 {
     public struct GhostCooldownDto
     {
@@ -11,25 +12,25 @@ public class GhostSkills : NetworkBehaviour
         public float TeleportTimer;
         public float AttackTimer;
         public float SpecialTimer;
+        public float VisibilityDurationLeft;
     }
 
-    private KuntiController _kuntiController;  // kunti for now, universal for ghosts later
     private RendererManager _rendererManager;
     
-    private Entity _entity;
-    private EntityManager _entityManager;
-    private GhostSkillCooldownComponent _cd;
+    protected Entity _entity;
+    protected EntityManager _entityManager;
+    protected GhostSkillCooldownComponent _cd;
+    [SerializeField] float screamTimer, appearTimer, tpTimer, atkTimer, specialTimer, visDuration;
 
-    private void Awake()
+    protected IGhostController ghostController;
+
+    protected virtual void Awake()
     {
-        _kuntiController = GetComponent<KuntiController>();  
         _rendererManager = GetComponent<RendererManager>();
-
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
-        _entity = _kuntiController.PlayerEntity;
     }
 
-    private void Update()
+    protected virtual void Update()
     {
         if (_entity == Entity.Null)
         {
@@ -40,32 +41,35 @@ public class GhostSkills : NetworkBehaviour
         ReadData();
     }
 
-    private void InitializePlayerLink()
-    {
-        _entity = _kuntiController.PlayerEntity;
-    }
+    protected abstract void InitializePlayerLink();
 
-    void ReadData()
+    protected virtual void ReadData()
     {
         if (_entityManager.HasComponent<GhostSkillCooldownComponent>(_entity))
         {
             _cd = _entityManager.GetComponentData<GhostSkillCooldownComponent>(_entity);
+            screamTimer = _cd.ScreamTimer;
+            appearTimer = _cd.AppearTimer;
+            tpTimer = _cd.TeleportTimer;
+            specialTimer = _cd.SpecialTimer;
+            visDuration = _cd.VisibilityDurationLeft;
         }
     }
 
-    private void UpdateData()
+    protected void UpdateData()
     {
-        _kuntiController.UpdateAllTimers(new GhostCooldownDto
+        ghostController.UpdateAllTimers(new GhostCooldownDto
         {
             ScreamTimer = _cd.ScreamTimer,
             AppearTimer = _cd.AppearTimer,
             TeleportTimer = _cd.TeleportTimer,
             AttackTimer = _cd.AttackTimer,
-            SpecialTimer = _cd.SpecialTimer
+            SpecialTimer = _cd.SpecialTimer,
+            VisibilityDurationLeft = _cd.VisibilityDurationLeft,
         });
     }
 
-    public void UseScream()
+    public void UseScream(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
         
@@ -77,7 +81,7 @@ public class GhostSkills : NetworkBehaviour
             UpdateData();
         }
     }
-    public void UseAppear()
+    public void UseAppear(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
 
@@ -86,11 +90,12 @@ public class GhostSkills : NetworkBehaviour
             Debug.Log("skill appear");
             _rendererManager.SetVisibility(true);
             _cd.AppearTimer = _cd.AppearMax;
+            _cd.VisibilityDurationLeft = 1f;
             UpdateData();
         }
     }
 
-    public void UseTeleport()
+    public void UseTeleport(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
 
@@ -103,7 +108,7 @@ public class GhostSkills : NetworkBehaviour
         }
     }
 
-    public void UseAtack()
+    public void UseAttack(InputAction.CallbackContext ctx)
     {
         if (!IsOwner) return;
 
@@ -111,21 +116,10 @@ public class GhostSkills : NetworkBehaviour
         {
             Debug.Log("skill attack");
             // attack
-            _cd.TeleportTimer = _cd.TeleportMax;
+            _cd.AttackTimer = _cd.AttackMax;
             UpdateData();
         }
     }
 
-    public void UseSpecial()
-    {
-        if (!IsOwner) return;
-
-        if (_cd.CanTeleport)
-        {
-            Debug.Log("skill special");
-            // special fly
-            _cd.TeleportTimer = _cd.TeleportMax;
-            UpdateData();
-        }
-    }
+    public abstract void UseSpecial(InputAction.CallbackContext ctx);
 }

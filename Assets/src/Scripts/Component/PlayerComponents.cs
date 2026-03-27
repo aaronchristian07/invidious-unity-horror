@@ -60,3 +60,8 @@ public struct GhostSkillCooldownComponent : IComponentData
     public float VisibilityDurationLeft;
     public bool IsCurrentlyVisible;
 }
+public struct RendererManagerReference : IComponentData
+{
+    public UnityObjectRef<RendererManager> RendererManager;
+
+}

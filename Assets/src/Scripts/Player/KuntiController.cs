@@ -1,10 +1,11 @@
 using Unity.Mathematics;
 using Unity.Transforms;
+using UnityEditor.Build.Pipeline;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using static GhostSkills;
 
-public class KuntiController : Controller, IFlier
+public class KuntiController : Controller, IGhostController, IFlier
 {
     private KuntiAudio _kuntiAudio;
     private KuntiAnimator _kuntiAnimator;
@@ -14,7 +15,10 @@ public class KuntiController : Controller, IFlier
     private Flier _flier;
     private GhostSkillCooldownComponent _cd;
 
-    [SerializeField] private float flyHeight = 10f, flyVerticalSpeed = 5f;
+    [SerializeField] private bool _isFlying;
+
+    [SerializeField] private float flyVerticalSpeed = 5f;
+    [SerializeField] public float FlyHeight = 1f;
 
     [SerializeField] private float _inputY, _targetHeight, _firstTargetHeight;
     private bool _startedFlying;
@@ -49,7 +53,8 @@ public class KuntiController : Controller, IFlier
                 typeof(LocalTransform),
                 typeof(UniversalMisc),
                 typeof(Flier),
-                typeof(GhostSkillCooldownComponent)
+                typeof(GhostSkillCooldownComponent),
+                typeof(RendererManagerReference)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
             {
@@ -75,9 +80,14 @@ public class KuntiController : Controller, IFlier
                 TeleportMax = 20f,
                 AttackMax = 30f,
                 SpecialMax = 35f,
-                VisibilityDurationLeft = 1f,
+                VisibilityDurationLeft = 0f,
                 IsCurrentlyVisible = false,
             });
+            entityManager.SetComponentData(PlayerEntity, new RendererManagerReference
+            {
+                RendererManager = _rendererManager,
+            });
+
 
             ReadData();
         }
@@ -136,6 +146,7 @@ public class KuntiController : Controller, IFlier
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _flier);
         entityManager.SetComponentData(PlayerEntity, _cd);
+        _isFlying = _flier.IsFlying;
     }
 
     protected override void ReadData()
@@ -165,8 +176,7 @@ public class KuntiController : Controller, IFlier
             Debug.LogWarning("Cant move, level not loaded");
             return;
         }
-        Debug.Log("MoveCharacter");
-
+        
         // obtain move direction
         Vector3 fwdDirection, rightDirection;
 
@@ -217,7 +227,11 @@ public class KuntiController : Controller, IFlier
 
     public void ToggleFly(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
+        if (!IsOwner)
+        {
+            _inputY = 0;
+            return;
+        }
 
         if (ctx.performed)
         {
@@ -225,7 +239,7 @@ public class KuntiController : Controller, IFlier
             if (!_flier.IsFlying)
             {
                 _startedFlying = true;
-                _targetHeight = transform.position.y + flyHeight;
+                _targetHeight = transform.position.y + FlyHeight;
                 _firstTargetHeight = _targetHeight;
                 SetFlying(true);
             }
@@ -261,6 +275,16 @@ public class KuntiController : Controller, IFlier
         UpdateData();
     }
 
+    public bool GetFlying() => _flier.IsFlying;
+
+    public void SetStartedFlying (bool value) => _startedFlying = value;
+
+    public void SetTargetHeight(float value) => _targetHeight = value;
+
+    public void SetFirstTargetHeight (float value) => _firstTargetHeight = value;
+
+    public void SetInputY(float value) => _inputY = value;
+
     public void UpdateAllTimers(GhostCooldownDto dto)
     {
         _cd.ScreamTimer = dto.ScreamTimer;
@@ -268,6 +292,7 @@ public class KuntiController : Controller, IFlier
         _cd.TeleportTimer = dto.TeleportTimer;
         _cd.AttackTimer = dto.AttackTimer;
         _cd.SpecialTimer = dto.SpecialTimer;
+        _cd.VisibilityDurationLeft = dto.VisibilityDurationLeft;
 
         UpdateData();
     }
