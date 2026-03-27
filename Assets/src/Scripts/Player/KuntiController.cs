@@ -1,13 +1,10 @@
 using Unity.Mathematics;
 using Unity.Transforms;
-using UnityEditor.Build.Pipeline;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using static GhostSkills;
 
 public class KuntiController : Controller, IGhostController, IFlier
 {
-    private KuntiAudio _kuntiAudio;
     private KuntiAnimator _kuntiAnimator;
     private RendererManager _rendererManager;
 
@@ -285,7 +282,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     public void SetInputY(float value) => _inputY = value;
 
-    public void UpdateAllTimers(GhostCooldownDto dto)
+    public void UpdateAllTimers(KuntiSkills.GhostCooldownDto dto)
     {
         _cd.ScreamTimer = dto.ScreamTimer;
         _cd.AppearTimer = dto.AppearTimer;

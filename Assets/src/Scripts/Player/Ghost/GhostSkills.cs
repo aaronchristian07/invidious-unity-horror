@@ -23,6 +23,7 @@ public abstract class GhostSkills : NetworkBehaviour
     [SerializeField] float screamTimer, appearTimer, tpTimer, atkTimer, specialTimer, visDuration;
 
     protected IGhostController ghostController;
+    protected IGhostAudio ghostAudio;
 
     protected virtual void Awake()
     {
@@ -71,21 +72,17 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseScream(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
-        
-        if (_cd.CanScream)
+        if (IsOwner && _cd.CanScream)
         {
             Debug.Log("play scream audio");
-            // kuntiAudio playonehsot
+            ghostAudio.PlayScream();
             _cd.ScreamTimer = _cd.ScreamMax;
             UpdateData();
         }
     }
     public void UseAppear(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
-
-        if (_cd.CanAppear)
+        if (IsOwner && _cd.CanAppear)
         {
             Debug.Log("skill appear");
             _rendererManager.SetVisibility(true);
@@ -97,9 +94,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseTeleport(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
-
-        if (_cd.CanTeleport)
+        if (IsOwner && _cd.CanTeleport)
         {
             Debug.Log("skill tp");
             // tp
@@ -110,9 +105,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseAttack(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
-
-        if (_cd.CanTeleport)
+        if (IsOwner && _cd.CanTeleport)
         {
             Debug.Log("skill attack");
             // attack

@@ -90,7 +90,7 @@ public class ExorcistAudio : AudioManager
         if (isSprinting) volume = runVolume;
         else if (isCrouching) volume = crouchVolume;
 
-        _clipToBePlayed = walkSounds[Random.Range(0, walkSounds.Length)];
+        SetClipToBePlayed(walkSounds[Random.Range(0, walkSounds.Length)]);
 
         PlaySoundServerRpc(volume);
     }
@@ -122,7 +122,7 @@ public class ExorcistAudio : AudioManager
         if (isSprinting) volume = runVolume;
         else if (isIdle) volume = crouchVolume;
 
-        _clipToBePlayed = swimSounds[Random.Range(0, swimSounds.Length)];
+        SetClipToBePlayed(swimSounds[Random.Range(0, swimSounds.Length)]);
 
         PlaySoundServerRpc(volume);
     }
@@ -145,7 +145,7 @@ public class ExorcistAudio : AudioManager
         if (!IsOwner) return;
 
         float volume = baseVolume;
-        _clipToBePlayed = hurtSounds[Random.Range(0, hurtSounds.Length)];
+        SetClipToBePlayed(hurtSounds[Random.Range(0, hurtSounds.Length)]);
 
         PlaySoundServerRpc(volume);
     }

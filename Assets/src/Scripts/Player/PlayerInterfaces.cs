@@ -51,3 +51,8 @@ public interface IGhostController
     public Entity PlayerEntity { get; }
     public void UpdateAllTimers(GhostCooldownDto dto);
 }
+
+public interface IGhostAudio
+{
+    public void PlayScream();
+}

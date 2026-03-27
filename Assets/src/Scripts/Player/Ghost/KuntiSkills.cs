@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Windows;
 
 public class KuntiSkills : GhostSkills
 {
@@ -18,6 +17,15 @@ public class KuntiSkills : GhostSkills
         catch
         {
             Debug.LogWarning("KuntiController Component was not found");
+        }
+
+        try
+        {
+            ghostAudio = GetComponent<KuntiAudio>();
+        }
+        catch
+        {
+            Debug.LogWarning("KuntiAudio Component was not found");
         }
 
         _cc = GetComponent<CharacterController>();

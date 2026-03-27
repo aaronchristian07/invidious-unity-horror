@@ -8,7 +8,7 @@ public abstract class AudioManager : NetworkBehaviour
 
     [SerializeField] protected AudioSource _audioSource;
 
-    protected AudioClip _clipToBePlayed;
+    private AudioClip _clipToBePlayed;
 
     protected Entity _playerEntity;
     protected EntityManager _entityManager;
@@ -24,7 +24,7 @@ public abstract class AudioManager : NetworkBehaviour
         _isInitialized = false;
     }
 
-    private void Update()
+    protected virtual void Update()
     {
         if (_playerEntity == Entity.Null || !_isInitialized)
         {
@@ -52,4 +52,6 @@ public abstract class AudioManager : NetworkBehaviour
     {
         _audioSource.PlayOneShot(_clipToBePlayed, volume);
     }
+
+    public void SetClipToBePlayed(AudioClip clip) => _clipToBePlayed = clip;
 }
