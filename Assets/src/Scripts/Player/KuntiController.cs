@@ -1,6 +1,7 @@
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
 public class KuntiController : Controller, IGhostController, IFlier
@@ -12,22 +13,24 @@ public class KuntiController : Controller, IGhostController, IFlier
     private Flier _flier;
     private GhostSkillCooldownComponent _cd;
 
-    [SerializeField] private bool _isFlying;
 
     [SerializeField] private float flyVerticalSpeed = 5f;
     [SerializeField] public float FlyHeight = 1f;
 
     [SerializeField] private float _inputY, _targetHeight, _firstTargetHeight;
-    private bool _startedFlying;
+    private bool _startedFlying, _isInWater;
+    private int _waterVolumeCount;
 
     protected override void Awake()
     {
         base.Awake();
         _kuntiAnimator = GetComponent<KuntiAnimator>();
-        //_kuntiAudio = GetComponent<KuntiAudio>();
-
-        _startedFlying = false;
         _rendererManager = GetComponent<RendererManager>();
+
+        _startedFlying = _isInWater = false;
+        _waterVolumeCount = 0;
+
+        DisableWallCollision();
     }
 
     public override void OnNetworkSpawn()
@@ -38,9 +41,8 @@ public class KuntiController : Controller, IGhostController, IFlier
         if (charController != null)
         {
             charController.enabled = false;
-            Debug.Log("not null. disable charcon");
         }
-        else Debug.LogWarning("charCon null. cant disable");
+        else Debug.LogWarning("charCon kunti null. cant disable");
 
         var input = GetComponent<PlayerInput>();
 
@@ -114,6 +116,11 @@ public class KuntiController : Controller, IGhostController, IFlier
         }
     }
 
+    private void Start()
+    {
+        //_rendererManager.SetVisibility(false);
+    }
+
     protected override void Update()
     {
         base.Update();
@@ -126,11 +133,15 @@ public class KuntiController : Controller, IGhostController, IFlier
         localTransform.Rotation = transform.rotation;
         localTransform.Scale = 1f;
         entityManager.SetComponentData(PlayerEntity, localTransform);
-    }
 
-    private void Start()
+        CheckForWater();
+    }
+    
+    private void DisableWallCollision()
     {
-        _rendererManager.SetVisibility(false);
+        int ghostLayer = LayerMask.NameToLayer("Ghost");
+        int wallLayer = LayerMask.NameToLayer("Wall");
+        Physics.IgnoreLayerCollision(ghostLayer, wallLayer, true);
     }
 
     protected override void HandleSounds()
@@ -143,7 +154,6 @@ public class KuntiController : Controller, IGhostController, IFlier
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _flier);
         entityManager.SetComponentData(PlayerEntity, _cd);
-        _isFlying = _flier.IsFlying;
     }
 
     protected override void ReadData()
@@ -266,6 +276,25 @@ public class KuntiController : Controller, IGhostController, IFlier
         }
     }
 
+    private void CheckForWater()
+    {
+        if (_isInWater)
+        {
+            TeleportToSafety();
+        }
+    }
+
+    private void TeleportToSafety()
+    {
+        float searchRadius = 20f;
+
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, searchRadius, NavMesh.AllAreas))
+        {
+            transform.position = hit.position + Vector3.up * 1.5f;
+            Debug.Log("ghost tp to land");
+        }
+    }
+
     public void SetFlying(bool flying)
     {
         _flier.IsFlying = flying;
@@ -292,5 +321,14 @@ public class KuntiController : Controller, IGhostController, IFlier
         _cd.VisibilityDurationLeft = dto.VisibilityDurationLeft;
 
         UpdateData();
+    }
+
+    public void SetInWater(bool inWater)
+    {
+        if (inWater) _waterVolumeCount++;
+        else _waterVolumeCount--;
+        _waterVolumeCount = Mathf.Max(0, _waterVolumeCount);
+
+        _isInWater = _waterVolumeCount > 0;
     }
 }
