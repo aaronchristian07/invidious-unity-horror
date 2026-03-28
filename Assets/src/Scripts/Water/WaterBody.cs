@@ -30,6 +30,7 @@ public class WaterBody : MonoBehaviour
             ghostController.SetInWater(true);
         }
     }
+
     private void OnTriggerExit(Collider other)
     {
         //ExorcistController controller = other.GetComponent<ExorcistController>();

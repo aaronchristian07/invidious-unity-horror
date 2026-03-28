@@ -3,7 +3,6 @@ using UnityEngine.InputSystem;
 
 public class KuntiSkills : GhostSkills
 {
-    private CharacterController _cc;
     private bool _wasFlying;
 
     protected override void Awake()
@@ -27,8 +26,6 @@ public class KuntiSkills : GhostSkills
         {
             Debug.LogWarning("KuntiAudio Component was not found");
         }
-
-        _cc = GetComponent<CharacterController>();
 
         _wasFlying = false;
     }

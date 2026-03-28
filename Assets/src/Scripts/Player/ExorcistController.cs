@@ -351,4 +351,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         _misc.Health = Mathf.Max(0, _misc.Health);
         UpdateData();
     }
+
+    public void DecrementHealth() => _misc.Health = Mathf.Max(0, _misc.Health - 1);
 }

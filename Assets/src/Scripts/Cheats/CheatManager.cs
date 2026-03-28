@@ -34,6 +34,7 @@ public class CheatManager : MonoBehaviour
                 {
                     case "dualimasatu":
                         GlobalPlayerData.Instance.SetLevel(251);
+                        GlobalPlayerData.Instance.SaveGameData();
                         lobbyUIHandler.RefreshUI();
                         Debug.Log("cheat dualimsatu activated");
                         break;

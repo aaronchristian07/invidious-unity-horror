@@ -58,4 +58,6 @@ public interface IGhostController
 public interface IGhostAudio
 {
     public void PlayScream();
+    public void PlayTeleport();
+    public void PlayAttack();
 }

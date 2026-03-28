@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
 public abstract class GhostSkills : NetworkBehaviour
@@ -15,8 +17,15 @@ public abstract class GhostSkills : NetworkBehaviour
         public float VisibilityDurationLeft;
     }
 
+    [SerializeField] private List<GameObject> _spawnpoints;
+
+    protected CharacterController _cc;
     private RendererManager _rendererManager;
-    
+    private AttackHandler _attackHandler;
+
+    private float searchRadius = 10f;
+    private int maxAttempts = 20;
+
     protected Entity _entity;
     protected EntityManager _entityManager;
     protected GhostSkillCooldownComponent _cd;
@@ -27,8 +36,11 @@ public abstract class GhostSkills : NetworkBehaviour
 
     protected virtual void Awake()
     {
+        _cc = GetComponent<CharacterController>();
         _rendererManager = GetComponent<RendererManager>();
+        _attackHandler = GetComponentInChildren<AttackHandler>();
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+        SpawnpointsInit();
     }
 
     protected virtual void Update()
@@ -96,8 +108,8 @@ public abstract class GhostSkills : NetworkBehaviour
     {
         if (IsOwner && _cd.CanTeleport)
         {
-            Debug.Log("skill tp");
-            // tp
+            TeleportServerRpc();
+            ghostAudio.PlayTeleport();
             _cd.TeleportTimer = _cd.TeleportMax;
             UpdateData();
         }
@@ -108,11 +120,51 @@ public abstract class GhostSkills : NetworkBehaviour
         if (IsOwner && _cd.CanTeleport)
         {
             Debug.Log("skill attack");
-            // attack
+            _attackHandler.ExecuteAttack();
+            ghostAudio.PlayAttack();
             _cd.AttackTimer = _cd.AttackMax;
             UpdateData();
         }
     }
 
     public abstract void UseSpecial(InputAction.CallbackContext ctx);
+
+    private Vector3 GetRandomPointOnNavMesh()
+    {
+        GameObject sp = _spawnpoints[Random.Range(0, _spawnpoints.Count)];
+        for (int i = 0; i < maxAttempts; i++)
+        {
+            Vector3 randomPoint = sp.transform.position + Random.insideUnitSphere * searchRadius;
+
+            if (NavMesh.SamplePosition(randomPoint, out NavMeshHit hit, 2.0f, NavMesh.AllAreas))
+            {
+                return hit.position;
+            }
+        }
+
+        Debug.LogWarning("cant find navmesh location - ghostSkills - tp");
+        return transform.position + Vector3.up * 1.5f;
+    }
+
+    private void SpawnpointsInit()
+    {
+        ItemSpawner spawner = FindFirstObjectByType<ItemSpawner>();
+        if (spawner == null)
+        {
+            Debug.LogError("Cannot find Item Spawner! -Ghost Skills");
+            return;
+        }
+        _spawnpoints = spawner.Spawnpoints;
+    }
+
+    [ServerRpc]
+    private void TeleportServerRpc()
+    {
+        Vector3 teleportTarget = GetRandomPointOnNavMesh();
+        _cc.enabled = false;
+        Debug.Log("tp target " + teleportTarget);
+        
+        transform.position = teleportTarget;
+        _cc.enabled = true;
+    }
 }
