@@ -101,7 +101,25 @@ public class GlobalPlayerData : MonoBehaviour
     public void SetSensitivity(float value) => Instance.Sensitivity = value;
     public void SetFov(int value) => Instance.Fov = value;
     public void SetLevel(int value) => Instance.Level = value;
-    public void SetExp(float value) => Instance.Exp = value;
+    public void AddExp(float value)
+    {
+        if (Instance.Level < 999)
+        {
+            Instance.Exp += value;
+            Debug.Log($"Added {value} EXP");
+        }
+        else
+        {
+            Debug.Log("Max level. Cannot add EXP!");
+            return;
+        }
+    
+        if (Instance.Level >= 999)
+        {
+            Instance.Exp = 0;
+        }
+    }
+
     public void SetOuijaState(bool isActive) => Instance.OuijaState = isActive;
     
     public void SetTotalSingleMatches(int value) => Instance.TotalSingleMatches = value;
