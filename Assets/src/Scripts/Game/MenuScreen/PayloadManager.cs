@@ -1,20 +1,36 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 
+[Serializable]
+public class PlayerPreferences
+{
+    public string gender;
+    public string ghost;
+
+    public static PlayerPreferences CreateFromJson(string jsonString)
+    {
+        return JsonUtility.FromJson<PlayerPreferences>(jsonString);
+    }
+};
+
 public class PayloadManager : MonoBehaviour
 {
     public static Dictionary<ulong, string> PlayerGenderChoices = new Dictionary<ulong, string>();
+    public static Dictionary<ulong, string> PlayerGhostChoices = new Dictionary<ulong, string>();
 
-    [SerializeField] TextMeshProUGUI genderLabel;
+    [SerializeField] TextMeshProUGUI genderLabel, ghostLabel;
 
-    private string gender, defaultGender;
+    private string gender, defaultGender, ghost, defaultGhost;
+    
 
     private void Awake()
     {
         defaultGender = "female";
+        defaultGhost = "random";
         DontDestroyOnLoad(gameObject);
     }
 
@@ -38,13 +54,22 @@ public class PayloadManager : MonoBehaviour
             gender = SentenceCase(defaultGender);
             Debug.Log("cant find text. set to " +  gender);
         }
+
+        ghost = SentenceCase((ghostLabel != null) ? ghostLabel.text : defaultGhost);
     }
 
     public void SetupConnectionPayload()
     {
         ReadData();
 
-        byte[] payload = Encoding.ASCII.GetBytes(gender);
+        PlayerPreferences data = new PlayerPreferences
+        {
+            gender = gender,
+            ghost = ghost,
+        };
+
+        string json = JsonUtility.ToJson(data);
+        byte[] payload = Encoding.ASCII.GetBytes(json);
         NetworkManager.Singleton.NetworkConfig.ConnectionData = payload;
         Debug.Log("steup payload complete");
     }
@@ -54,9 +79,13 @@ public class PayloadManager : MonoBehaviour
         NetworkManager.ConnectionApprovalResponse response
     )
     {
-        string gender = Encoding.ASCII.GetString(request.Payload);
+        Debug.Log("approving");
+        string json = Encoding.ASCII.GetString(request.Payload);
+        Debug.Log("json: " + json);
+        PlayerPreferences preferences = JsonUtility.FromJson<PlayerPreferences>(json);
 
-        PlayerGenderChoices[request.ClientNetworkId] = gender;
+        PlayerGenderChoices[request.ClientNetworkId] = preferences.gender;
+        PlayerGhostChoices[request.ClientNetworkId] = preferences.ghost;
 
         response.Approved = true;
         response.CreatePlayerObject = false;

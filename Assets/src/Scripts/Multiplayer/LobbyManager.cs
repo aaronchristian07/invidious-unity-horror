@@ -16,7 +16,8 @@ public class LobbyManager : MonoBehaviour
     private string username, roomName, lobbyToJoinCode;
     private bool lobbyIsPrivate;
 
-    private LobbyPanel lobbyPanel;
+    private PopupManager popupManager;
+    private LobbyLabelManager lobbyLabelManager;
     private LobbyListManager lobbyListManager;
     private List<Lobby> queryLobbyList = new List<Lobby>();
 
@@ -28,7 +29,7 @@ public class LobbyManager : MonoBehaviour
 
     private void Awake()
     {
-        lobbyPanel = GetComponent<LobbyPanel>();
+        popupManager = GetComponent<PopupManager>();
         lobbyListManager = GetComponent<LobbyListManager>();
         isLeftLobby = false;
         _alreadyLeft = false;
@@ -156,7 +157,7 @@ public class LobbyManager : MonoBehaviour
             if (roomName == "") return;
 
             lobbyIsPrivate = PrivateCheckbox.activeSelf;
-            int maxPlayers = 4;
+            int maxPlayers = 5;
             CreateLobbyOptions options = new CreateLobbyOptions
             {
                 IsPrivate = lobbyIsPrivate,
@@ -176,13 +177,13 @@ public class LobbyManager : MonoBehaviour
         }
         finally
         {
-            lobbyPanel.OnHandleCreateLobby(success);
+            popupManager.OnHandleCreateLobby(success);
         }
     }
 
     private void OnHandleLobbyLabels(string lobbyName, string lobbyCode)
     {
-        lobbyPanel.EditLabels();
+        lobbyLabelManager.EditLabels();
     }
 
     public async void CheckLobbies()
@@ -227,7 +228,7 @@ public class LobbyManager : MonoBehaviour
         }
         finally
         {
-            lobbyPanel.OnHandleJoinLobby(success);
+            popupManager.OnHandleJoinLobby(success);
         }
     }
 
@@ -256,7 +257,7 @@ public class LobbyManager : MonoBehaviour
         }
         finally
         {
-            lobbyPanel.OnHandleJoinLobby(success);
+            popupManager.OnHandleJoinLobby(success);
         }
     }
 
@@ -284,20 +285,20 @@ public class LobbyManager : MonoBehaviour
     private void OnLocalPlayerKicked(string message)
     {
         lobby = null;
-        lobbyPanel.ShowInfoPopup(message);
+        popupManager.ShowInfoPopup(message);
     }
 
     private void OnLocalPlayerLeft()
     {
         lobby = null;
-        lobbyPanel.HideLobbyPanel();
+        popupManager.HideLobbyPanel();
     }
     private void OnHostLeft(string message)
     {
         LeaveLobby();
         _alreadyLeft = false;
         lobby = null;
-        lobbyPanel.ShowInfoPopup(message);
+        popupManager.ShowInfoPopup(message);
     }
 
     public async void LeaveLobby()
@@ -355,6 +356,13 @@ public class LobbyManager : MonoBehaviour
         {
             Debug.Log(player.Id + " " + player.Data["Name"].Value);    
         }
+    }
+
+    public int GetLobbyNumberOfPlayers()
+    {
+        if (lobby == null) return 0;
+
+        return lobby.Players.Count;
     }
 
     public string GetLobbyName()

@@ -63,4 +63,21 @@ public class ItemSpawner : NetworkBehaviour
         Debug.LogWarning("cant find navmesh location - itemSpawner");
         return Vector3.zero;
     }
+
+    public Vector3 GetRandomPointOnNavMesh(float spawnRadius, int maxAttempt)
+    {
+        GameObject sp = Spawnpoints[Random.Range(0, Spawnpoints.Count)];
+        for (int i = 0; i < maxAttempt; i++)
+        {
+            Vector3 randomPoint = sp.transform.position + Random.insideUnitSphere * spawnRadius;
+
+            if (NavMesh.SamplePosition(randomPoint, out NavMeshHit hit, 2.0f, NavMesh.AllAreas))
+            {
+                return hit.position;
+            }
+        }
+
+        Debug.LogWarning("cant find navmesh location - itemSpawner");
+        return Vector3.zero;
+    }
 }
