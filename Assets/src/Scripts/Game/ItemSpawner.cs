@@ -6,8 +6,9 @@ using UnityEngine.AI;
 public class ItemSpawner : NetworkBehaviour
 {
     [SerializeField] private List<GameObject> itemPrefabs;
+    [SerializeField] private List<GameObject> spawnpoints;
 
-    private float spawnRadius = 50f;
+    private float spawnRadius = 10f;
     private int maxAttemptPerItem = 20;
     private int numberOfItems;
 
@@ -25,7 +26,9 @@ public class ItemSpawner : NetworkBehaviour
 
         for (int i = 0; i < numberOfItems; i++)
         {
-            Vector3 randomNavPoint = GetRandomPointOnNavMesh();
+            GameObject randSpawnpoint = spawnpoints[Random.Range(0, spawnpoints.Count)];
+
+            Vector3 randomNavPoint = GetRandomPointOnNavMesh(randSpawnpoint);
 
             if (randomNavPoint != Vector3.zero)
             {
@@ -46,11 +49,11 @@ public class ItemSpawner : NetworkBehaviour
         }
     }
 
-    private Vector3 GetRandomPointOnNavMesh()
+    private Vector3 GetRandomPointOnNavMesh(GameObject sp)
     {
         for (int i = 0; i < maxAttemptPerItem; i++)
         {
-            Vector3 randomPoint = transform.position + Random.insideUnitSphere * spawnRadius;
+            Vector3 randomPoint = sp.transform.position + Random.insideUnitSphere * spawnRadius;
 
             if (NavMesh.SamplePosition(randomPoint, out NavMeshHit hit, 2.0f, NavMesh.AllAreas))
             {
@@ -58,7 +61,7 @@ public class ItemSpawner : NetworkBehaviour
             }
         }
 
-        Debug.LogWarning("cant find navmesh location");
+        Debug.LogWarning("cant find navmesh location - itemSpawner");
         return Vector3.zero;
     }
 }
