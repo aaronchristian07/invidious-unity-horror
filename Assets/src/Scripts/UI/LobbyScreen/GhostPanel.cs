@@ -6,6 +6,7 @@ public class GhostPanel : MonoBehaviour
     private int ghostNumber;
     private GhostType selectedGhost;
     [SerializeField] TextMeshProUGUI SelectedGhostLabel;
+    [SerializeField] LobbyUIHandler lobbyUIHandler;
 
     public enum GhostType
     {
@@ -15,16 +16,16 @@ public class GhostPanel : MonoBehaviour
         Wewe
     }
 
-    private void Start()
-    {
-        SetGhostNumber(1);
-    }
-
     public void SetGhostNumber(int value)
     {
         ghostNumber = value;
         selectedGhost = (GhostType)ghostNumber;
         SelectedGhostLabel.text = selectedGhost.ToString();
+
+        if (lobbyUIHandler != null)
+            lobbyUIHandler.OnGhostPreferenceChanged(value);
+        else
+            Debug.LogError("Ghost Panel has not received serialized Lobby UI Handler!");
     }
 
     public GhostType GetSelectedGhost()

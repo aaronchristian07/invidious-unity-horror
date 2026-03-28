@@ -1,11 +1,14 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
-using System.Collections.Generic;
+using UnityEngine.AI;
 
 public class ItemSpawner : NetworkBehaviour
 {
     [SerializeField] private List<GameObject> itemPrefabs;
 
+    private float spawnRadius = 50f;
+    private int maxAttemptPerItem = 20;
     private int numberOfItems;
 
     public override void OnNetworkSpawn()
@@ -14,7 +17,6 @@ public class ItemSpawner : NetworkBehaviour
 
         numberOfItems = Random.Range(5, 11);  // 5-10
         Debug.Log("Spawn:" + numberOfItems);
-        //SpawnItems();
     }
 
     public void SpawnItems()
@@ -23,25 +25,40 @@ public class ItemSpawner : NetworkBehaviour
 
         for (int i = 0; i < numberOfItems; i++)
         {
-            GameObject prefabToSpawn = itemPrefabs[Random.Range(0, itemPrefabs.Count)];
+            Vector3 randomNavPoint = GetRandomPointOnNavMesh();
 
-            Vector3 randomSpawnPosition = new Vector3(
-                Random.Range(6f, 8f),
-                Random.Range(5f, 7f),
-                Random.Range(49f, 51f)
-            );
+            if (randomNavPoint != Vector3.zero)
+            {
+                GameObject prefabToSpawn = itemPrefabs[Random.Range(0, itemPrefabs.Count)];
+                
+                GameObject spawnedItem = Instantiate(prefabToSpawn, randomNavPoint + Vector3.up * 0.4f, Quaternion.identity);
 
-            GameObject spawnedItem = Instantiate(prefabToSpawn, randomSpawnPosition, Quaternion.identity);
-            
-            NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
-            if (netObj != null)
-            {
-                netObj.Spawn(true);
-            }
-            else
-            {
-                Debug.LogError("no net obj");
+                NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
+                if (netObj != null)
+                {
+                    netObj.Spawn(true);
+                }
+                else
+                {
+                    Debug.LogError("no net obj");
+                }
             }
         }
+    }
+
+    private Vector3 GetRandomPointOnNavMesh()
+    {
+        for (int i = 0; i < maxAttemptPerItem; i++)
+        {
+            Vector3 randomPoint = transform.position + Random.insideUnitSphere * spawnRadius;
+
+            if (NavMesh.SamplePosition(randomPoint, out NavMeshHit hit, 2.0f, NavMesh.AllAreas))
+            {
+                return hit.position;
+            }
+        }
+
+        Debug.LogWarning("cant find navmesh location");
+        return Vector3.zero;
     }
 }

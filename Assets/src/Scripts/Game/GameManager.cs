@@ -13,6 +13,7 @@ public class GameManager : NetworkBehaviour
     private void Awake()
     {
         exorcistSpawnpoint = new Vector3(27, 10, 39);
+        spawner = GetComponent<ItemSpawner>();
     }
 
     public override void OnNetworkSpawn()
@@ -21,7 +22,6 @@ public class GameManager : NetworkBehaviour
         {
             NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnSceneLoaded;
         }
-        spawner = GetComponent<ItemSpawner>();
     }
 
     private void OnSceneLoaded(string sceneName, LoadSceneMode loadSceneMode,
@@ -57,8 +57,8 @@ public class GameManager : NetworkBehaviour
         }
         Debug.Log("final gender " + gender);
 
-        //GameObject prefabToSpawn = (gender == "Female") ? femaleExorcistPrefab : maleExorcistPrefab;
-        GameObject prefabToSpawn = (gender == "Female") ? kuntiPrefab : wewePrefab;  // force to be ghost for testing ghost
+        GameObject prefabToSpawn = (gender == "Female") ? femaleExorcistPrefab : maleExorcistPrefab;
+        //GameObject prefabToSpawn = (gender == "Female") ? kuntiPrefab : wewePrefab;  // force to be ghost for testing ghost
 
         GameObject playerInstance = Instantiate(prefabToSpawn, exorcistSpawnpoint, Quaternion.identity);
         NetworkObject netObj = playerInstance.GetComponent<NetworkObject>();

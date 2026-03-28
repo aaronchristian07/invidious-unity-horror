@@ -1,10 +1,21 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MainMenu : MonoBehaviour
 {
-    public void LoadScene(int sceneNumber)
+    private bool _isLoading = false;
+    private bool _isQuitting = false;
+
+    public async void LoadScene(int sceneNumber)
     {
+        if (_isLoading)
+        {
+            Debug.LogWarning("Already loading scene");
+            return;
+        }
+        _isLoading = true;
+        await Task.Delay(3000);
         SceneManager.LoadScene(sceneNumber);
     }
 
@@ -15,6 +26,12 @@ public class MainMenu : MonoBehaviour
 
     public void QuitGame()
     {
+        if (_isQuitting)
+        {
+            Debug.LogWarning("Already quitting game");
+            return;
+        }
+        _isQuitting = true;
         Application.Quit();
     }
 }
