@@ -77,7 +77,7 @@ public class ItemSpawner : NetworkBehaviour
             }
         }
 
-        Debug.LogWarning("cant find navmesh location - itemSpawner");
+        Debug.LogWarning("cant find navmesh location - public itemSpawner");
         return Vector3.zero;
     }
 }

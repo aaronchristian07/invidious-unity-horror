@@ -128,13 +128,17 @@ public class GameManager : NetworkBehaviour
     {
         int ghostCount = lobbySettings.GetGhostCount();
         int[] playersToBeGhosts = new int[ghostCount];
-        for (int i = 0; i < ghostCount; i++)
+        int ghosts = 0, i = 0;
+        while (ghosts < ghostCount)
         {
             int toBeGhostIndex = Random.Range(0, clientsCompleted.Count);
             if (playersToBeGhosts.Contains(toBeGhostIndex))
-                i++;
+                continue;
             else
+            {
                 playersToBeGhosts[i] = toBeGhostIndex;
+                i++;
+            }
         }
 
         int playerIndex = 0;
