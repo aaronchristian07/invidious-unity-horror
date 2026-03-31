@@ -56,6 +56,8 @@ public class PayloadManager : MonoBehaviour
         }
 
         ghost = SentenceCase((ghostLabel != null) ? ghostLabel.text : defaultGhost);
+
+        Debug.Log($"[PAYLOAD] UI Label said: '{ghostLabel.text}' | Processed into: '{ghost}'");
     }
 
     public void SetupConnectionPayload()
@@ -97,8 +99,8 @@ public class PayloadManager : MonoBehaviour
         {
             return string.Empty;
         }
-
-        return char.ToUpper(str[0]) + str.Substring(1).ToLower();
+        string cleanedStr = str.Trim();
+        return char.ToUpper(cleanedStr[0]) + cleanedStr.Substring(1).ToLower();
     }
     private void OnDestroy()
     {

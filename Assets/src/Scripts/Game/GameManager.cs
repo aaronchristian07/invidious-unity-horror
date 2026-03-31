@@ -16,7 +16,7 @@ public class GameManager : NetworkBehaviour
     {
         exorcistSpawnpoint = new Vector3(27, 10, 39);
         spawner = GetComponent<ItemSpawner>();
-        lobbySettings = GetComponent<LobbySettings>();
+        lobbySettings = FindFirstObjectByType<LobbySettings>();
     }
 
     public override void OnNetworkSpawn()
@@ -32,6 +32,8 @@ public class GameManager : NetworkBehaviour
     )
     {
         if (!IsServer) return;
+        Debug.Log("Completed count: " + clientsCompleted.Count);
+        Debug.Log("Timed out count: " + clientsTimedOut.Count);
 
         if (StartGame.IsSingleplayer)
         {
@@ -59,6 +61,7 @@ public class GameManager : NetworkBehaviour
 
         if (!isGhost)
         {
+            Debug.Log("I am exoricst");
             string gender = "Female";
             if (PayloadManager.PlayerGenderChoices.ContainsKey(clientId))
             {
@@ -75,6 +78,7 @@ public class GameManager : NetworkBehaviour
         }
         else
         {
+            Debug.Log("i am ghist");
             string ghost = "Random";
             if (PayloadManager.PlayerGhostChoices.ContainsKey(clientId))
                 ghost = PayloadManager.PlayerGhostChoices[clientId];
@@ -100,12 +104,16 @@ public class GameManager : NetworkBehaviour
                 string randomGhost = ghosts[Random.Range(0, ghosts.Length)];
                 return PickGhost(randomGhost);
             case "Kunti":
+                Debug.Log("Got kunti");
                 return kuntiPrefab;
             case "Tuyul":
+                Debug.Log("Got tuyul");
                 return tuyulPrefab;
             case "Wewe":
+                Debug.Log("Got wewe");
                 return wewePrefab;
             default:
+                Debug.Log("Got random");
                 return PickGhost("Random");
         }
     }
@@ -128,16 +136,18 @@ public class GameManager : NetworkBehaviour
     {
         int ghostCount = lobbySettings.GetGhostCount();
         int[] playersToBeGhosts = new int[ghostCount];
-        int ghosts = 0, i = 0;
+        Debug.Log("Ghost count: " + ghostCount);
+        int ghosts = 0;
         while (ghosts < ghostCount)
         {
             int toBeGhostIndex = Random.Range(0, clientsCompleted.Count);
+            Debug.Log("to be index: " +  toBeGhostIndex + " " + ghosts);
             if (playersToBeGhosts.Contains(toBeGhostIndex))
                 continue;
             else
             {
-                playersToBeGhosts[i] = toBeGhostIndex;
-                i++;
+                playersToBeGhosts[ghosts] = toBeGhostIndex;
+                ghosts++;
             }
         }
 
@@ -146,9 +156,17 @@ public class GameManager : NetworkBehaviour
         {
             bool isGhost = false;
             if (playersToBeGhosts.Contains(playerIndex))
+            {
                 isGhost = true;
+                Debug.Log("index present");
+            }
+            else
+            {
+                Debug.Log("index not present");
+            }
 
             SpawnPlayerForClient(clientId, isGhost);
+            playerIndex++;
         }
     }
 }

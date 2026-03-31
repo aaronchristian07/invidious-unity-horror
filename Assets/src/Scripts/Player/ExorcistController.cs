@@ -1,3 +1,4 @@
+using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
@@ -104,6 +105,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     {
         base.Update();
 
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity))
+        {
+            return;
+        }
+
         localTransform.Position = new float3(
             transform.position.x,
             transform.position.y,
@@ -113,6 +119,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         localTransform.Scale = 1f;
         entityManager.SetComponentData(PlayerEntity, localTransform);
     }
+
     protected override void HandleSounds()
     {
         _exoAudio.HandleSounds(

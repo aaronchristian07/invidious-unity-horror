@@ -18,6 +18,8 @@ public class LobbySettings : MonoBehaviour
         labelManager = GetComponent<LobbyLabelManager>();
 
         labelManager.EditGhostCountLabel(_ghostCount);
+
+        DontDestroyOnLoad(gameObject);
     }
 
     public void HandleSetGhost(int count)

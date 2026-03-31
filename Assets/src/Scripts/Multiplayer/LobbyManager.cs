@@ -59,13 +59,17 @@ public class LobbyManager : MonoBehaviour
         if (lobby != null)
         {
             float time = Time.deltaTime;
-            OnHandleHeartbeat(time);
+            if (lobby.HostId == AuthenticationService.Instance.PlayerId)
+                OnHandleHeartbeat(time);
+            
             OnUpdateLobby(time);
         }
     }
 
     private async void OnHandleHeartbeat(float time)
     {
+        if (lobby == null) return;
+
         heartbeatTimer -= time;
         if (heartbeatTimer <= 0f)
         {
@@ -80,7 +84,7 @@ public class LobbyManager : MonoBehaviour
         getLobbyTimer -= time;
         if (getLobbyTimer <= 0f)
         {
-            getLobbyTimer = getLobbyTimerMax;
+            getLobbyTimer += getLobbyTimerMax;
             UpdateLobbyData();
         }
     }
