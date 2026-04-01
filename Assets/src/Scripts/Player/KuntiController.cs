@@ -118,7 +118,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     private void Start()
     {
-        //_rendererManager.SetVisibility(false);
+        _rendererManager.SetVisibility(false);
     }
 
     protected override void Update()
@@ -284,7 +284,7 @@ public class KuntiController : Controller, IGhostController, IFlier
         }
     }
 
-    private void TeleportToSafety()
+    public void TeleportToSafety()
     {
         float searchRadius = 20f;
 

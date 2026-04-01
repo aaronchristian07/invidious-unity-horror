@@ -6,8 +6,8 @@ public partial struct ClimbDetectionSystem : ISystem
 {
     public void OnUpdate(ref SystemState state)
     {
-        foreach (var (exorcist, climber, climberTransform)
-            in SystemAPI.Query<RefRW<Exorcist>, RefRW<Climber>, RefRO<LocalTransform>>())
+        foreach (var (exorcist, holder, climber, climberTransform)
+            in SystemAPI.Query<RefRO<Exorcist>, RefRO<Holder>, RefRW<Climber>, RefRO<LocalTransform>>())
         {
             float shortestDistance = -1f;
             bool nearLadder = false;
@@ -32,7 +32,7 @@ public partial struct ClimbDetectionSystem : ISystem
                 }
             }
             nearLadder = shortestDistance < 0.4f && shortestDistance > -1f;
-            climber.ValueRW.IsClimbing = nearLadder && !(exorcist.ValueRO.IsHoldingItem);
+            climber.ValueRW.IsClimbing = nearLadder && !(holder.ValueRO.IsHoldingItem);
         }
     }
 

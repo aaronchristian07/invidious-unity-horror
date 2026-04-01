@@ -1,7 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public class KuntiAudio : NetworkBehaviour, IGhostAudio
+public class GhostAudio : NetworkBehaviour
 {
     [SerializeField] private AudioSource _audioSource;
     [SerializeField] AudioClip _screamSound, _tpSound, _atkSound;
@@ -56,8 +56,9 @@ public class KuntiAudio : NetworkBehaviour, IGhostAudio
         AudioClip clip = _atkSound;
         _audioSource.PlayOneShot(clip, volume);
     }
+
     public void PlayAttack()
     {
-        throw new System.NotImplementedException();
+        PlayAttackServerRpc(baseVolume);
     }
 }

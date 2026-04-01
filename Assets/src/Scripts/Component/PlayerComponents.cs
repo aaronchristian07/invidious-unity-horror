@@ -27,11 +27,18 @@ public struct Flier : IComponentData
 {
     public bool IsFlying;
 }
+
+public struct Holder : IComponentData
+{
+    public bool IsHoldingItem;
+}
+
+
 public struct Exorcist : IComponentData, INetworkSerializeByMemcpy
 {
     public bool IsCrouching;
     public bool IsSprinting;
-    public bool IsHoldingItem;
+    public bool IsBeingHeld;
 }
 
 public struct GhostSkillCooldownComponent : IComponentData
@@ -63,5 +70,13 @@ public struct GhostSkillCooldownComponent : IComponentData
 public struct RendererManagerReference : IComponentData
 {
     public UnityObjectRef<RendererManager> RendererManager;
+}
 
+public struct Wewe : IComponentData
+{
+    public float TimeHeld;
+    public float MaxHoldDuration;
+    public bool IsHoldingExorcist;
+    public UnityObjectRef<ExorcistController> HeldExorcist;
+    public UnityObjectRef<WeweController> WeweController;
 }

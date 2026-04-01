@@ -13,7 +13,7 @@ public class ExorcistAnimator : AnimatorManager
         public Vector3 velocity;
         public int health;
         public float speed;
-        public bool isCrouching, isHoldingItem, isClimbing, isSwimming;
+        public bool isCrouching, isHoldingItem, isClimbing, isSwimming, isBeingHeld;
     }
 
     protected override void Awake()
@@ -48,11 +48,11 @@ public class ExorcistAnimator : AnimatorManager
             animator.SetBool("isHoldingItem", exoDto.isHoldingItem);
             animator.SetBool("isClimbing", exoDto.isClimbing);
             animator.SetBool("isSwimming", exoDto.isSwimming && !exoDto.isClimbing);
+            animator.SetBool("isBeingHeld", exoDto.isBeingHeld);
 
             // variant
             animator.SetInteger("health", exoDto.health);
         }
-
     }
 
     private void HandleJump(bool isJumping)

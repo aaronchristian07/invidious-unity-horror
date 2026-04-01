@@ -23,8 +23,9 @@ public abstract class GhostSkills : NetworkBehaviour
     private RendererManager _rendererManager;
     private AttackHandler _attackHandler;
 
-    private float searchRadius = 10f;
-    private int maxAttempts = 20;
+    private float _searchRadius = 10f;
+    private int _maxAttempts = 20;
+    private bool _attackMode = false;
 
     protected Entity _entity;
     protected EntityManager _entityManager;
@@ -32,7 +33,7 @@ public abstract class GhostSkills : NetworkBehaviour
     [SerializeField] float screamTimer, appearTimer, tpTimer, atkTimer, specialTimer, visDuration;
 
     protected IGhostController ghostController;
-    protected IGhostAudio ghostAudio;
+    protected GhostAudio ghostAudio;
 
     protected virtual void Awake()
     {
@@ -40,6 +41,9 @@ public abstract class GhostSkills : NetworkBehaviour
         _rendererManager = GetComponent<RendererManager>();
         _attackHandler = GetComponentInChildren<AttackHandler>();
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+        
+        ghostAudio = GetComponent<GhostAudio>();
+        
         SpawnpointsInit();
     }
 
@@ -132,9 +136,9 @@ public abstract class GhostSkills : NetworkBehaviour
     private Vector3 GetRandomPointOnNavMesh()
     {
         GameObject sp = _spawnpoints[Random.Range(0, _spawnpoints.Count)];
-        for (int i = 0; i < maxAttempts; i++)
+        for (int i = 0; i < _maxAttempts; i++)
         {
-            Vector3 randomPoint = sp.transform.position + Random.insideUnitSphere * searchRadius;
+            Vector3 randomPoint = sp.transform.position + Random.insideUnitSphere * _searchRadius;
 
             if (NavMesh.SamplePosition(randomPoint, out NavMeshHit hit, 2.0f, NavMesh.AllAreas))
             {

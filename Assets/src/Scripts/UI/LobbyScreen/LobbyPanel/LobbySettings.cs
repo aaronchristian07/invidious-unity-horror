@@ -2,20 +2,26 @@ using UnityEngine;
 
 public class LobbySettings : MonoBehaviour
 {
+    [SerializeField] private GameObject lobbyManagerObject;
     private LobbyManager lobbyManager;
     private PopupManager popupManager;
     private LobbyLabelManager labelManager;
-    [SerializeField] private StartGame _startGame; 
-    private int _ghostCount;
+    [SerializeField] private StartGame _startGame;
+    [SerializeField] private int _ghostCount;
+    
     public int GetGhostCount() => _ghostCount;
 
     private void Awake()
     {
         _ghostCount = 1;
+        
+        lobbyManager = lobbyManagerObject.GetComponent<LobbyManager>();
+        popupManager = lobbyManagerObject.GetComponent<PopupManager>();
+        labelManager = lobbyManagerObject.GetComponent<LobbyLabelManager>();
 
-        lobbyManager = GetComponent<LobbyManager>();
-        popupManager = GetComponent<PopupManager>();
-        labelManager = GetComponent<LobbyLabelManager>();
+        if (lobbyManager == null) Debug.LogWarning("lobby manager not found");
+        if (popupManager == null) Debug.LogWarning("popup manager not found");
+        if (labelManager == null) Debug.LogWarning("label manager not found");
 
         labelManager.EditGhostCountLabel(_ghostCount);
 
@@ -26,7 +32,7 @@ public class LobbySettings : MonoBehaviour
     {
         int numberOfPlayers = PlayerCount;
 
-        if (InvalidGhostCount(_ghostCount))
+        if (InvalidGhostCount(count))
         {
             OnInvalidGhostCount(count, count * 2);
         }
@@ -52,11 +58,14 @@ public class LobbySettings : MonoBehaviour
         {
             subtitle = "Game Requires a Minimum of 2 Players to Start!";
             popupManager.ShowInfoPopup(subtitle, false);
+            return;
         }
         else if (InvalidGhostCount(_ghostCount))
         {
-            subtitle = "Invalid Ghost Count!";
-            popupManager.ShowInfoPopup(subtitle, false);
+            //subtitle = "Invalid Ghost Count!";
+            //popupManager.ShowInfoPopup(subtitle, false);
+            OnInvalidGhostCount(_ghostCount, _ghostCount * 2);
+            return;
         }
         else
             _startGame.StartMultiplayerGame();

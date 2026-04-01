@@ -23,6 +23,7 @@ public class PayloadManager : MonoBehaviour
     public static Dictionary<ulong, string> PlayerGhostChoices = new Dictionary<ulong, string>();
 
     [SerializeField] TextMeshProUGUI genderLabel, ghostLabel;
+    [SerializeField] LobbySettings lobbySettings;
 
     private string gender, defaultGender, ghost, defaultGhost;
     
@@ -69,7 +70,7 @@ public class PayloadManager : MonoBehaviour
             gender = gender,
             ghost = ghost,
         };
-
+        
         string json = JsonUtility.ToJson(data);
         byte[] payload = Encoding.ASCII.GetBytes(json);
         NetworkManager.Singleton.NetworkConfig.ConnectionData = payload;

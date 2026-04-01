@@ -15,6 +15,7 @@ public class ExorcistInteraction : NetworkBehaviour
     private EntityManager _entityManager;
     private Entity _entity;
     private UniversalMisc _misc;
+    private Exorcist _exorcist;
 
     private ExorcistInventory _inventory;
     [SerializeField] private CinemachineCamera cam;
@@ -53,12 +54,15 @@ public class ExorcistInteraction : NetworkBehaviour
 
     void ReadData()
     {
+        if (_entity == Entity.Null || !_entityManager.Exists(_entity)) return;
+
         _misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
+        _exorcist = _entityManager.GetComponentData<Exorcist>(_entity);
     }
 
     public void PickupItem(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || _misc.Health <= 1)
+        if (!IsOwner || _misc.Health <= 1 || _exorcist.IsBeingHeld)
         {
             if (!IsOwner)
                 Debug.Log("not owner cant pick up");
@@ -98,7 +102,7 @@ public class ExorcistInteraction : NetworkBehaviour
 
     public void ThrowItem(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || !ctx.started)
+        if (!IsOwner || !ctx.started || _exorcist.IsBeingHeld)
         {
             if (!IsOwner)
                 Debug.Log("Not owner. Can't throw");

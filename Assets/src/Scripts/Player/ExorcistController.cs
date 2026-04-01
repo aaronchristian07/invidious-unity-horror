@@ -1,7 +1,9 @@
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
+using UnityEngine.Android;
 using UnityEngine.InputSystem;
 
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
@@ -12,9 +14,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private ExorcistAudio _exoAudio;
     
     private Exorcist _exorcist;
+    private Holder _holder;
     private Climber _climber;
     private Swimmer _swimmer;
     private LocalTransform localTransform;
+
+    [SerializeField] private bool _isBeingHeld;
 
     protected override void Awake()
     {
@@ -31,16 +36,17 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         if (charController != null) charController.enabled = false;
 
-        var input = GetComponent<PlayerInput>();
+        input = GetComponent<PlayerInput>();
 
         if (IsOwner || IsServer)
         {
             PlayerEntity = entityManager.CreateEntity(
+                typeof(LocalTransform),
                 typeof(UniversalMisc),
                 typeof(Exorcist),
+                typeof(Holder),
                 typeof(Climber),
-                typeof(Swimmer),
-                typeof(LocalTransform)
+                typeof(Swimmer)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
                 {
@@ -59,6 +65,10 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             {
                 IsCrouching = false,
                 IsSprinting = false,
+                IsBeingHeld = false,
+            });
+            entityManager.SetComponentData(PlayerEntity, new Holder
+            {
                 IsHoldingItem = false,
             });
             entityManager.SetComponentData(PlayerEntity, new Climber
@@ -136,8 +146,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     protected override void UpdateData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _exorcist);
+        entityManager.SetComponentData(PlayerEntity, _holder);
         entityManager.SetComponentData(PlayerEntity, _climber);
         entityManager.SetComponentData(PlayerEntity, _swimmer);
         //localTransform.Position = transform.position;
@@ -146,9 +159,14 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     protected override void ReadData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
+        _exorcist = entityManager.GetComponentData<Exorcist>(PlayerEntity);
         _climber = entityManager.GetComponentData<Climber>(PlayerEntity);
         _swimmer = entityManager.GetComponentData<Swimmer>(PlayerEntity);
+
+        _isBeingHeld = _exorcist.IsBeingHeld;
     }
 
     protected override void UpdateAnimation()
@@ -161,16 +179,17 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 health = _misc.Health,
                 speed = currentSpeed,
                 isCrouching = _exorcist.IsCrouching,
-                isHoldingItem = _exorcist.IsHoldingItem,
+                isHoldingItem = _holder.IsHoldingItem,
                 isClimbing = _climber.IsClimbing,
                 isSwimming = _swimmer.IsSwimming,
+                isBeingHeld = _exorcist.IsBeingHeld
             }
         );
     }
 
     public override void MoveCharacter()
     {
-        if (!IsLevelLoaded)
+        if (!IsLevelLoaded || !input.enabled || !charController.enabled)
         {
             velocity = Vector3.zero;
             return;
@@ -196,7 +215,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         RotateCharacter(fwdDirection);
 
-        if (_swimmer.IsSwimming || _climber.IsClimbing) gravityEnabled = false;
+        if (_swimmer.IsSwimming || _climber.IsClimbing || _exorcist.IsBeingHeld) gravityEnabled = false;
         else gravityEnabled = true;
 
         if (gravityEnabled) ApplyGravity();
@@ -258,7 +277,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     }
     public void Jump(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || _swimmer.IsSwimming || _exorcist.IsCrouching) return;
+        if (!IsOwner || _swimmer.IsSwimming || _exorcist.IsCrouching || _exorcist.IsBeingHeld) return;
         if (charController.isGrounded && ctx.started)
         {
             // v2 = u2 - 2gh
@@ -269,14 +288,14 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void Sprint(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
+        if (!IsOwner || _exorcist.IsBeingHeld) return;
 
         bool isSprinting = (
             (ctx.started || ctx.performed) &&
             charController.isGrounded &&
             inputDirection != Vector2.zero &&
             !_exorcist.IsCrouching &&
-            !_exorcist.IsHoldingItem &&
+            !_holder.IsHoldingItem &&
             _misc.Health > 2
         );
         SetSprinting(isSprinting);
@@ -284,7 +303,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void Crouch(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
+        if (!IsOwner || _exorcist.IsBeingHeld) return;
         bool isCrouching = (
             (ctx.started || ctx.performed) &&
             !_exorcist.IsSprinting &&
@@ -295,7 +314,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void ToggleTorch(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner) return;
+        if (!IsOwner || _exorcist.IsBeingHeld) return;
         if (ctx.started)
         {
             if (_inventory.IsHoldingTorch)
@@ -338,9 +357,56 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void SetHoldingItem(bool value)
     {
-        _exorcist.IsHoldingItem = value;
+        _holder.IsHoldingItem = value;
         UpdateData();
     }
+
+    //public void SetBeingHeld(bool value)
+    //{
+    //    _exorcist.IsBeingHeld = value;
+    //    UpdateData();
+    //}
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetBeingHeldServerRpc(bool value)
+    {
+        SetBeingHeldClientRpc(value);
+    }
+
+    [ClientRpc]
+    private void SetBeingHeldClientRpc(bool value)
+    {
+        _exorcist.IsBeingHeld = value;
+        UpdateData();
+    }
+
+    //[ServerRpc]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetEnabledCharacterControllerServerRpc(bool value)
+    {
+        SetEnabledCharacterControllerClientRpc(value);
+    }
+
+    [ClientRpc]
+    private void SetEnabledCharacterControllerClientRpc(bool value)
+    {
+        charController.enabled = value;
+    }
+
+    //[ServerRpc]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetEnabledPlayerInputServerRpc(bool value)
+    {
+        SetEnabledPlayerInputClientRpc(value);
+    }
+
+    [ClientRpc]
+    private void SetEnabledPlayerInputClientRpc(bool value)
+    {
+        if (IsOwner && input != null)
+            input.enabled = value;
+    }
+
 
     public void Swim(InputAction.CallbackContext ctx)
     {
@@ -360,4 +426,25 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     }
 
     public void DecrementHealth() => _misc.Health = Mathf.Max(0, _misc.Health - 1);
+    
+    //private void DetachExorcist()   
+    //{
+    //    NetworkObject exorcistNetObj = GetComponent<NetworkObject>();
+    //    exorcistNetObj.transform.SetParent(null);
+    //}
+
+    //[ServerRpc]
+    //public void AttachExorcistToTransformServerRpc(Transform transform)
+    //{
+    //    Debug.Log("attaching");
+    //    AttachExorcistToTransform(transform);
+    //}
+
+    //private void AttachExorcistToTransform(Transform transform)
+    //{
+    //    Vector3 additional = new Vector3(0.5f, 1f, 0f);
+    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
+    //    exorcistNetObj.transform.SetParent(transform);
+    //    exorcistNetObj.transform.localPosition = Vector3.zero;// + additional;
+    //}
 }

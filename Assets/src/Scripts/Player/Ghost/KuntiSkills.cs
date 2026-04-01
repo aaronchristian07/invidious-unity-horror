@@ -18,15 +18,6 @@ public class KuntiSkills : GhostSkills
             Debug.LogWarning("KuntiController Component was not found");
         }
 
-        try
-        {
-            ghostAudio = GetComponent<KuntiAudio>();
-        }
-        catch
-        {
-            Debug.LogWarning("KuntiAudio Component was not found");
-        }
-
         _wasFlying = false;
     }
 

@@ -48,7 +48,7 @@ public class LobbyData : MonoBehaviour
 
     private GameObject CreatePlayerEntry(string name, Transform container)
     {
-        GameObject entry = Instantiate(playerEntryPrefab, container);
+        GameObject entry =  Instantiate(playerEntryPrefab, container);
         entry.GetComponent<LobbyPlayerEntry>().SetPlayerName(name);
         Debug.Log("created entry for " + name);
 

@@ -53,6 +53,7 @@ public interface IGhostController
     public Entity PlayerEntity { get; }
     public void UpdateAllTimers(GhostCooldownDto dto);
     public void SetInWater(bool inWater);
+    public void TeleportToSafety();
 }
 
 public interface IGhostAudio

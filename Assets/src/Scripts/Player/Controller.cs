@@ -15,6 +15,7 @@ public abstract class Controller : NetworkBehaviour, IMover
 
     protected CharacterController charController;
     protected ExorcistAnimator exorcistAnimator;
+    protected PlayerInput input;
 
     public bool IsLevelLoaded { get; private set; } = false;
 
@@ -142,5 +143,21 @@ public abstract class Controller : NetworkBehaviour, IMover
         transform.rotation = Quaternion.Euler(0f, playerTargetRotation.x, 0f);
 
         firstPersonCamera.transform.rotation = Quaternion.Euler(firstPersonCameraRotation.y, firstPersonCameraRotation.x, 0f);
+    }
+
+    public void SetEnabledCharacterController(bool value)
+    {
+        Debug.Log("set char con to " + value);
+        charController.enabled = value;
+    }
+
+    public void SetEnabledPlayerInput(bool value)
+    {
+        if (input != null)
+        {
+            Debug.Log("set player input to " + value);
+            input.enabled = value;
+        }
+        else Debug.LogWarning("Input null");
     }
 }
