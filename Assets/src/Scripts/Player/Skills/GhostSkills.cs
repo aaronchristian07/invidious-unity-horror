@@ -96,7 +96,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseScream(InputAction.CallbackContext ctx)
     {
-        if (IsOwner && _cd.CanScream)
+        if (IsOwner && _cd.CanScream || ctx.started)
         {
             Debug.Log("scream trigger");
             Debug.Log("play scream audio");
@@ -108,7 +108,7 @@ public abstract class GhostSkills : NetworkBehaviour
     public void UseAppear(InputAction.CallbackContext ctx)
     {
         Debug.Log("appear trigger");
-        if (IsOwner && _cd.CanAppear)
+        if (IsOwner && _cd.CanAppear && ctx.started)
         {
             Debug.Log("skill appear");
             _rendererManager.SetVisibility(true);
@@ -121,7 +121,7 @@ public abstract class GhostSkills : NetworkBehaviour
     public void UseTeleport(InputAction.CallbackContext ctx)
     {
         Debug.Log("tp trigger");
-        if (IsOwner && _cd.CanTeleport)
+        if (IsOwner && _cd.CanTeleport && ctx.started)
         {
             Debug.Log("skill teleport");
             TeleportServerRpc();
@@ -133,13 +133,17 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseAttack(InputAction.CallbackContext ctx)
     {
-        if (IsOwner && _cd.CanTeleport)
+        if (IsOwner && _cd.CanTeleport && ctx.started && _attackMode)
         {
             Debug.Log("skill attack");
             _attackHandler.ExecuteAttack();
             ghostAudio.PlayAttack();
             _cd.AttackTimer = _cd.AttackMax;
             UpdateData();
+        }
+        else
+        {
+            Debug.Log("failed to attack. attack mode: " + _attackMode);
         }
     }
 
@@ -202,5 +206,15 @@ public abstract class GhostSkills : NetworkBehaviour
         Debug.Log("Client moved to: " + target);
 
         if (_cc != null) _cc.enabled = true;
+    }
+
+    public void OnAttackMode(InputAction.CallbackContext ctx)
+    {
+        if (IsOwner && _cd.CanAttack && (ctx.started || ctx.performed))
+        {
+            _attackMode = true;
+        }
+        else
+            _attackMode = false;
     }
 }

@@ -53,6 +53,8 @@ public class ExorcistAudio : NetworkBehaviour
 
         ReadData();
     }
+    
+    private int Health => _exoController.GetHealth;
 
     [ServerRpc]
     private void PlaySoundServerRpc(float volume)
@@ -82,7 +84,7 @@ public class ExorcistAudio : NetworkBehaviour
 
             if (!_isInitialized)
             {
-                currHealth = _misc.Health;
+                currHealth = Health;
                 _isInitialized = true;
             }
         }
@@ -97,7 +99,6 @@ public class ExorcistAudio : NetworkBehaviour
 
             HandleFootsteps(dt);
             HandleSwimming(dt);
-            HandleHealthChange();
         }
         else
             Debug.LogWarning("AudioManager child received a variant of the ISoundDto that is invalid");
@@ -189,26 +190,25 @@ public class ExorcistAudio : NetworkBehaviour
         _audioSource.PlayOneShot(clip, volume);
     }
 
-    private void HandleHealthChange()
+    public void PlayHurt()
     {
-        if (_misc.Health != currHealth)
-        {
-            if (_misc.Health < currHealth)
-                PlayHurtServerRpc(baseVolume);
-            else
-                PlayHealServerRpc(baseVolume);
-            
-            currHealth = _misc.Health;
-        }
+        PlayHurtServerRpc(baseVolume);
     }
 
-    [ServerRpc]
+    public void PlayHeal()
+    {
+        PlayHealServerRpc(baseVolume);
+    }
+
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void PlayHurtServerRpc(float volume)
     {
         PlayHurtRpc(volume);
     }
 
-    [ServerRpc]
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void PlayHealServerRpc(float volume)
     {
         PlayHealRpc(volume);

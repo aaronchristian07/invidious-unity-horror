@@ -34,7 +34,7 @@ public class AttackHandler : MonoBehaviour
         for (int i = 0; i < targetsInRange.Count; i++)
         {
             ExorcistController exorcist = targetsInRange[i];
-            exorcist.DecrementHealth();
+            exorcist.DecrementHealthServerRpc();
         }
     }
 }

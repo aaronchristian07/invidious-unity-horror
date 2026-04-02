@@ -1,3 +1,4 @@
+using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Netcode;
 using Unity.Transforms;
@@ -62,8 +63,8 @@ public class WeweController : Controller, IGhostController, IHolder
             );
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
-                Health = 3,
-                MaxHealth = 3,
+                //Health = 3,
+                //MaxHealth = 3,
                 IsMoving = false,
             });
             entityManager.SetComponentData(PlayerEntity, new Wewe
@@ -138,6 +139,7 @@ public class WeweController : Controller, IGhostController, IHolder
         entityManager.SetComponentData(PlayerEntity, localTransform);
 
         CheckForWater();
+        PollKidnapRelease();
     }
     
     private void DisableWallCollision()
@@ -267,6 +269,34 @@ public class WeweController : Controller, IGhostController, IHolder
 
         _isInWater = _waterVolumeCount > 0;
     }
+
+    private void PollKidnapRelease()
+    {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
+        Wewe wewe = entityManager.GetComponentData<Wewe>(PlayerEntity);
+        if (!wewe.PendingRelease) return;
+
+        ExorcistController exorcist = wewe.HeldExorcist.Value;
+        if (exorcist != null)
+        {
+            exorcist.SetBeingHeldServerRpc(false);
+            exorcist.SetEnabledCharacterControllerServerRpc(true);
+            exorcist.SetEnabledPlayerInputServerRpc(true);
+
+            ulong exorcistNetObjId = exorcist
+                .GetComponent<NetworkObject>().NetworkObjectId;
+            DetachExorcistServerRpc(exorcistNetObjId);
+        }
+
+        SetHoldingItem(false);
+
+        wewe.PendingRelease = false;
+        wewe.HeldExorcist = default;
+        wewe.WeweController = default;
+        entityManager.SetComponentData(PlayerEntity, wewe);
+    }
+
 
     [ServerRpc]
     public void AttachExorcistServerRpc(ulong exorcistNetObjId)

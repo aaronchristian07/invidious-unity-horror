@@ -64,8 +64,8 @@ public class KuntiController : Controller, IGhostController, IFlier
             );
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
-                Health = 3,
-                MaxHealth = 3,
+                //Health = 3,
+                //MaxHealth = 3,
                 IsMoving = false,
             });
             entityManager.SetComponentData(PlayerEntity, new Flier
@@ -118,23 +118,29 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     private void Start()
     {
-        _rendererManager.SetVisibility(false);
+        if (IsServer || IsOwner)
+        {
+            _rendererManager.SetVisibility(false);
+        }
     }
 
     protected override void Update()
     {
-        base.Update();
+        if (IsServer || IsOwner)
+        {
+            base.Update();
 
-        localTransform.Position = new float3(
-            transform.position.x,
-            transform.position.y,
-            transform.position.z
-        );
-        localTransform.Rotation = transform.rotation;
-        localTransform.Scale = 1f;
-        entityManager.SetComponentData(PlayerEntity, localTransform);
+            localTransform.Position = new float3(
+                transform.position.x,
+                transform.position.y,
+                transform.position.z
+            );
+            localTransform.Rotation = transform.rotation;
+            localTransform.Scale = 1f;
+            entityManager.SetComponentData(PlayerEntity, localTransform);
 
-        CheckForWater();
+            CheckForWater();
+        }
     }
     
     private void DisableWallCollision()

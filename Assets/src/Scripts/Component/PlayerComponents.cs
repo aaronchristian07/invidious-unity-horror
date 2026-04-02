@@ -3,8 +3,8 @@ using Unity.Netcode;
 
 public struct UniversalMisc : IComponentData
 {
-    public int Health;
-    public int MaxHealth;
+    //public int Health;
+    //public int MaxHealth;
     public bool IsMoving;
 }
 
@@ -39,6 +39,7 @@ public struct Exorcist : IComponentData, INetworkSerializeByMemcpy
     public bool IsCrouching;
     public bool IsSprinting;
     public bool IsBeingHeld;
+    public UnityObjectRef<ExorcistController> ExorcistController;
 }
 
 public struct GhostSkillCooldownComponent : IComponentData
@@ -77,6 +78,8 @@ public struct Wewe : IComponentData
     public float TimeHeld;
     public float MaxHoldDuration;
     public bool IsHoldingExorcist;
+    public bool PendingRelease;
+
     public UnityObjectRef<ExorcistController> HeldExorcist;
     public UnityObjectRef<WeweController> WeweController;
 }

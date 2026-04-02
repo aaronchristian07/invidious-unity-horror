@@ -63,7 +63,7 @@ public class PickupExorcistHandler : MonoBehaviour
         if (exorcist == null) return null;
         Debug.Log("exorcist deteceted");
 
-        OnExorcistPickedUp  (exorcist);
+        OnExorcistPickedUp(exorcist);
         _weweController.SetHoldingItem(true);
         return exorcist;
     }

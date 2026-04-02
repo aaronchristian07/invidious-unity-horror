@@ -14,7 +14,7 @@ public class ExorcistInteraction : NetworkBehaviour
 
     private EntityManager _entityManager;
     private Entity _entity;
-    private UniversalMisc _misc;
+    //private UniversalMisc _misc;
     private Exorcist _exorcist;
 
     private ExorcistInventory _inventory;
@@ -56,13 +56,15 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         if (_entity == Entity.Null || !_entityManager.Exists(_entity)) return;
 
-        _misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
+        //_misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
         _exorcist = _entityManager.GetComponentData<Exorcist>(_entity);
     }
 
+    private int Health => _exoController.GetHealth;
+
     public void PickupItem(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || _misc.Health <= 1 || _exorcist.IsBeingHeld)
+        if (!IsOwner || Health <= 1 || _exorcist.IsBeingHeld)
         {
             if (!IsOwner)
                 Debug.Log("not owner cant pick up");

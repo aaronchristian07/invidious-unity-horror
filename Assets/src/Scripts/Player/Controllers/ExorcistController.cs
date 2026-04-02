@@ -8,7 +8,9 @@ using UnityEngine.InputSystem;
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
 {
     [SerializeField] protected float JumpPower, SprintMultiplier, CrouchMultiplier;
-    
+    private NetworkVariable<int> health = new NetworkVariable<int>();
+    private const int _maxHealth = 3;
+
     private ExorcistInventory _inventory;
     private ExorcistAudio _exoAudio;
     
@@ -30,6 +32,11 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public override void OnNetworkSpawn()
     {
+        if (IsServer)
+        {
+            health.Value = _maxHealth;
+        }
+
         Vector3 spawnPos = new Vector3(26f, 10f, 38f);
         transform.position = spawnPos;
 
@@ -56,8 +63,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             );
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
-                Health = 3,
-                MaxHealth = 3,
+                //Health = 3,
+                //MaxHealth = 3,
                 IsMoving = false,
             });
             entityManager.SetComponentData(PlayerEntity, new Exorcist
@@ -65,6 +72,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 IsCrouching = false,
                 IsSprinting = false,
                 IsBeingHeld = false,
+                ExorcistController = this,
             });
             entityManager.SetComponentData(PlayerEntity, new Holder
             {
@@ -175,7 +183,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             {
                 inputDirection = inputDirection,
                 velocity = velocity,
-                health = _misc.Health,
+                health = health.Value,
                 speed = currentSpeed,
                 isCrouching = _exorcist.IsCrouching,
                 isHoldingItem = _holder.IsHoldingItem,
@@ -223,7 +231,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         {
             // calculate speed
             float targetSpeed = BaseSpeed;
-            if (_misc.Health <= 2) targetSpeed *= 0.6f;
+            if (health.Value <= 2) targetSpeed *= 0.6f;
             if (_exorcist.IsSprinting)
             {
                 targetSpeed *= SprintMultiplier;
@@ -295,7 +303,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             inputDirection != Vector2.zero &&
             !_exorcist.IsCrouching &&
             !_holder.IsHoldingItem &&
-            _misc.Health > 2
+            health.Value > 2
         );
         SetSprinting(isSprinting);
     }
@@ -412,10 +420,26 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void ApplyDamageFromFall(int amount)
     {
-        _misc.Health -= amount;
-        _misc.Health = Mathf.Max(0, _misc.Health);
+        health.Value -= amount;
+        health.Value = Mathf.Max(0, health.Value);
         UpdateData();
     }
 
-    public void DecrementHealth() => _misc.Health = Mathf.Max(0, _misc.Health - 1);
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void IncrementHealthServerRpc()
+    {
+        health.Value = Mathf.Min(_maxHealth, health.Value + 1);
+        _exoAudio.PlayHeal();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void DecrementHealthServerRpc()
+    {
+        if (!IsServer) return;
+        health.Value = Mathf.Max(0, health.Value - 1);
+        _exoAudio.PlayHurt();
+    }
+
+    public int GetHealth => health.Value;
+    public int GetMaxHealth => _maxHealth;
 }

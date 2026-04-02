@@ -11,11 +11,11 @@ public partial struct BreathSystem : ISystem
     {
         float deltaTime = SystemAPI.Time.DeltaTime;
 
-        foreach (var (swimmer, misc) in
-            SystemAPI.Query<RefRW<Swimmer>, RefRW<UniversalMisc>>())
+        foreach (var (swimmer, misc, exorcist) in
+            SystemAPI.Query<RefRW<Swimmer>, RefRW<UniversalMisc>, RefRW<Exorcist>>())
         {
             HandleBreath(swimmer, misc, deltaTime);
-            HandleDrowning(swimmer, misc, deltaTime);
+            HandleDrowning(swimmer, misc, exorcist, deltaTime);
         }
     }
 
@@ -52,7 +52,7 @@ public partial struct BreathSystem : ISystem
         swimmer.ValueRW.Breath = Mathf.Clamp(swimmer.ValueRW.Breath, 0, swimmer.ValueRO.MaxBreath);
     }
 
-    private void HandleDrowning(RefRW<Swimmer> swimmer, RefRW<UniversalMisc> misc, float dt)
+    private void HandleDrowning(RefRW<Swimmer> swimmer, RefRW<UniversalMisc> misc, RefRW<Exorcist> exorcist, float dt)
     {
         float timer = swimmer.ValueRW.BreathlessTime;
         if (swimmer.ValueRO.Breath <= 0)
@@ -60,13 +60,13 @@ public partial struct BreathSystem : ISystem
             timer += dt;
             if (timer >= 1f)
             {
-                misc.ValueRW.Health -= DrownDamagePerSecond;
+                exorcist.ValueRO.ExorcistController.Value.DecrementHealthServerRpc();
                 timer -= 1f;
             }
 
             swimmer.ValueRW.BreathlessTime = timer;
         }
 
-        misc.ValueRW.Health = Mathf.Clamp(misc.ValueRW.Health, 0, misc.ValueRO.MaxHealth);
+        //misc.ValueRW.Health = Mathf.Clamp(misc.ValueRW.Health, 0, misc.ValueRO.MaxHealth);
     }
 }

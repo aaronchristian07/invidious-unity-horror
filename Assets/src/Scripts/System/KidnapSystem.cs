@@ -17,34 +17,37 @@ public partial struct KidnapSystem : ISystem
 
             if (wewe.ValueRO.TimeHeld >= wewe.ValueRO.MaxHoldDuration)
             {
-                ReleaseExorcist(ref wewe.ValueRW);
+                ReleaseExorcist(wewe);
             }
         }
     }
 
-    private void ReleaseExorcist(ref Wewe wewe)
+    private void ReleaseExorcist(RefRW<Wewe> wewe)
     {
-        ExorcistController exorcistController = wewe.HeldExorcist.Value;
-        WeweController weweController = wewe.WeweController.Value;
+        ExorcistController exorcistController = wewe.ValueRW.HeldExorcist.Value;
+        WeweController weweController = wewe.ValueRW.WeweController.Value;
 
         if (exorcistController != null)
         {
-            exorcistController.SetBeingHeldServerRpc(false);
-            exorcistController.SetEnabledCharacterControllerServerRpc(true);
-            exorcistController.SetEnabledPlayerInputServerRpc(true);
+            //exorcistController.SetBeingHeldServerRpc(false);
+            //exorcistController.SetEnabledCharacterControllerServerRpc(true);
+            //exorcistController.SetEnabledPlayerInputServerRpc(true);
 
-            ulong exorcistNetObjId = exorcistController.GetComponent<NetworkObject>().NetworkObjectId;
-            weweController.DetachExorcistServerRpc(exorcistNetObjId);
+            wewe.ValueRW.PendingRelease = true;
+            wewe.ValueRW.IsHoldingExorcist = false;
+            wewe.ValueRW.TimeHeld = 0f;
+            //ulong exorcistNetObjId = exorcistController.GetComponent<NetworkObject>().NetworkObjectId;
+            //weweController.DetachExorcistServerRpc(exorcistNetObjId);
         }
 
-        if (weweController != null)
-        {
-            weweController.SetHoldingItem(false);
-        }
+        //if (weweController != null)
+        //{
+        //    weweController.SetHoldingItem(false);
+        //}
 
-        wewe.IsHoldingExorcist = false;
-        wewe.TimeHeld = 0f;
-        wewe.HeldExorcist = default;
-        wewe.WeweController = default;
+        //wewe.IsHoldingExorcist = false;
+        //wewe.TimeHeld = 0f;
+        //wewe.HeldExorcist = default;
+        //wewe.WeweController = default;
     }
 }

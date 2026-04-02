@@ -83,8 +83,8 @@ public class ExorcistHUD : MonoBehaviour
     {
         if (healthSlider != null)
         {
-            healthSlider.maxValue = _misc.MaxHealth;
-            healthSlider.value = Mathf.Lerp(healthSlider.value, _misc.Health, Time.deltaTime * 5f);
+            healthSlider.maxValue = MaxHealth;
+            healthSlider.value = Mathf.Lerp(healthSlider.value, Health, Time.deltaTime * 5f);
         }
 
         if (breathSlider != null)
@@ -100,5 +100,7 @@ public class ExorcistHUD : MonoBehaviour
         }
     }
 
-    public void HandleShowBlood() => blood.enabled = (_misc.Health != _misc.MaxHealth);
+    public void HandleShowBlood() => blood.enabled = (Health != MaxHealth);
+    private int Health => _exoController.GetHealth;
+    private int MaxHealth => _exoController.GetMaxHealth;
 }

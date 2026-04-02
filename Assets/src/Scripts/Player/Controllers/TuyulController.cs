@@ -60,8 +60,8 @@ public class TuyulController : Controller, IGhostController, IHolder
             );
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
-                Health = 3,
-                MaxHealth = 3,
+                //Health = 3,
+                //MaxHealth = 3,
                 IsMoving = false,
             });
             //entityManager.SetComponentData(PlayerEntity, new Tuyul
