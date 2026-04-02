@@ -29,12 +29,12 @@ public class AttackHandler : MonoBehaviour
         }
     }
 
-    public void ExecuteAttack()
+    public void ExecuteAttack(int attackMultiplier)
     {
         for (int i = 0; i < targetsInRange.Count; i++)
         {
             ExorcistController exorcist = targetsInRange[i];
-            exorcist.DecrementHealthServerRpc();
+            exorcist.DecrementHealthServerRpc(attackMultiplier);
         }
     }
 }

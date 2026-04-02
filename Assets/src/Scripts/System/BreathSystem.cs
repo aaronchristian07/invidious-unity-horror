@@ -60,13 +60,11 @@ public partial struct BreathSystem : ISystem
             timer += dt;
             if (timer >= 1f)
             {
-                exorcist.ValueRO.ExorcistController.Value.DecrementHealthServerRpc();
+                exorcist.ValueRO.ExorcistController.Value.DecrementHealthServerRpc(DrownDamagePerSecond);
                 timer -= 1f;
             }
 
             swimmer.ValueRW.BreathlessTime = timer;
         }
-
-        //misc.ValueRW.Health = Mathf.Clamp(misc.ValueRW.Health, 0, misc.ValueRO.MaxHealth);
     }
 }

@@ -32,6 +32,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public override void OnNetworkSpawn()
     {
+        health.OnValueChanged += (oldHealth, newHealth) => HandleHealthChanged(oldHealth, newHealth);
+
         if (IsServer)
         {
             health.Value = _maxHealth;
@@ -115,6 +117,25 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             if (input != null) input.enabled = false;
 
             thirdPersonCamera.gameObject.SetActive(false);
+        }
+    }
+    public override void OnNetworkDespawn()
+    {
+        health.OnValueChanged -= HandleHealthChanged;
+    }
+
+    private void HandleHealthChanged(int oldHealth, int newHealth)
+    {
+        if (newHealth < oldHealth)
+        {
+            if (newHealth > 0)
+            {
+                _exoAudio.PlayHurt();
+            }
+        }
+        else if (newHealth > oldHealth)
+        {
+            _exoAudio.PlayHeal();
         }
     }
 
@@ -433,12 +454,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    public void DecrementHealthServerRpc()
+    public void DecrementHealthServerRpc(int attackMultiplier)
     {
         if (!IsServer) return;
-        health.Value = Mathf.Max(0, health.Value - 1);
-        _exoAudio.PlayHurt();
+        health.Value = Mathf.Max(0, health.Value - attackMultiplier);
     }
+    //_exoAudio.PlayHurt();
 
     public int GetHealth => health.Value;
     public int GetMaxHealth => _maxHealth;

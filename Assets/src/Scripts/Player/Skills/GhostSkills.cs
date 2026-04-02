@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
@@ -16,14 +15,13 @@ public abstract class GhostSkills : NetworkBehaviour
         public float VisibilityDurationLeft;
     }
 
-    [SerializeField] private List<GameObject> _spawnpoints;
-
     protected CharacterController _cc;
     private RendererManager _rendererManager;
     private AttackHandler _attackHandler;
 
     private ItemSpawner spawner;
 
+    protected int attackMultiplier;
     private float _searchRadius = 10f;
     private int _maxAttempts = 20;
     private bool _attackMode = false;
@@ -47,12 +45,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
         spawner = FindFirstObjectByType<ItemSpawner>();
 
-        //SpawnpointsInit();
-
-        if (_cc == null)
-        {
-            Debug.LogWarning("cc not found");
-        }
+        attackMultiplier = 1;
     }
 
     protected virtual void Update()
@@ -108,7 +101,7 @@ public abstract class GhostSkills : NetworkBehaviour
     public void UseAppear(InputAction.CallbackContext ctx)
     {
         Debug.Log("appear trigger");
-        if (IsOwner && _cd.CanAppear && ctx.started)
+        if (IsOwner && _cd.CanAppear && ctx.started && !_attackMode)  // cant appear when in attack mode because already visible
         {
             Debug.Log("skill appear");
             _rendererManager.SetVisibility(true);
@@ -136,7 +129,7 @@ public abstract class GhostSkills : NetworkBehaviour
         if (IsOwner && _cd.CanTeleport && ctx.started && _attackMode)
         {
             Debug.Log("skill attack");
-            _attackHandler.ExecuteAttack();
+            _attackHandler.ExecuteAttack(attackMultiplier);
             ghostAudio.PlayAttack();
             _cd.AttackTimer = _cd.AttackMax;
             UpdateData();
@@ -149,45 +142,6 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public abstract void UseSpecial(InputAction.CallbackContext ctx);
 
-    //private Vector3 GetRandomPointOnNavMesh()
-    //{
-    //    GameObject sp = _spawnpoints[Random.Range(0, _spawnpoints.Count)];
-    //    for (int i = 0; i < _maxAttempts; i++)
-    //    {
-    //        Vector3 randomPoint = sp.transform.position + Random.insideUnitSphere * _searchRadius;
-
-    //        if (NavMesh.SamplePosition(randomPoint, out NavMeshHit hit, 2.0f, NavMesh.AllAreas))
-    //        {
-    //            return hit.position;
-    //        }
-    //    }
-
-    //    Debug.LogWarning("cant find navmesh location - ghostSkills - tp");
-    //    return transform.position + Vector3.up * 1.5f;
-    //}
-
-    //private void SpawnpointsInit()
-    //{
-    //    ItemSpawner spawner = FindFirstObjectByType<ItemSpawner>();
-    //    if (spawner == null)
-    //    {
-    //        Debug.LogError("Cannot find Item Spawner! -Ghost Skills");
-    //        return;
-    //    }
-    //    _spawnpoints = spawner.Spawnpoints;
-    //}
-
-    //[ServerRpc]
-    //private void TeleportServerRpc()
-    //{
-    //    //Vector3 teleportTarget = GetRandomPointOnNavMesh();
-    //    Vector3 teleportTarget = spawner.GetRandomPointOnNavMesh(_searchRadius, _maxAttempts);
-    //    Debug.Log("tp target " + teleportTarget);
-    //    _cc.enabled = false;
-
-    //    transform.position = teleportTarget;
-    //    _cc.enabled = true;
-    //}
     [ServerRpc]
     private void TeleportServerRpc()
     {
@@ -212,9 +166,13 @@ public abstract class GhostSkills : NetworkBehaviour
     {
         if (IsOwner && _cd.CanAttack && (ctx.started || ctx.performed))
         {
+            if (ctx.started) _rendererManager.SetVisibility(true);
             _attackMode = true;
         }
         else
+        {
             _attackMode = false;
+            _rendererManager.SetVisibility(false);
+        }
     }
 }

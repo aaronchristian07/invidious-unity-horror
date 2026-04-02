@@ -1,5 +1,4 @@
 using Unity.Entities;
-using Unity.Netcode;
 using UnityEngine;
 
 public partial struct KidnapSystem : ISystem
@@ -29,25 +28,9 @@ public partial struct KidnapSystem : ISystem
 
         if (exorcistController != null)
         {
-            //exorcistController.SetBeingHeldServerRpc(false);
-            //exorcistController.SetEnabledCharacterControllerServerRpc(true);
-            //exorcistController.SetEnabledPlayerInputServerRpc(true);
-
             wewe.ValueRW.PendingRelease = true;
             wewe.ValueRW.IsHoldingExorcist = false;
             wewe.ValueRW.TimeHeld = 0f;
-            //ulong exorcistNetObjId = exorcistController.GetComponent<NetworkObject>().NetworkObjectId;
-            //weweController.DetachExorcistServerRpc(exorcistNetObjId);
         }
-
-        //if (weweController != null)
-        //{
-        //    weweController.SetHoldingItem(false);
-        //}
-
-        //wewe.IsHoldingExorcist = false;
-        //wewe.TimeHeld = 0f;
-        //wewe.HeldExorcist = default;
-        //wewe.WeweController = default;
     }
 }

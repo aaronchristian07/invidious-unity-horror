@@ -5,7 +5,6 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering.Universal;
 
 public class WeweController : Controller, IGhostController, IHolder
 {
@@ -122,7 +121,7 @@ public class WeweController : Controller, IGhostController, IHolder
 
     private void Start()
     {
-        //_rendererManager.SetVisibility(false);
+        _rendererManager.SetVisibility(false);
     }
 
     protected override void Update()

@@ -17,6 +17,8 @@ public class WeweSkills : GhostSkills
         {
             Debug.LogWarning("pickuphandler not found");
         }
+
+        attackMultiplier *= 2;
     }
 
     protected override void InitializePlayerLink()
