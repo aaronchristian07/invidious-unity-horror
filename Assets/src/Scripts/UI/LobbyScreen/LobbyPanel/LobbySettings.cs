@@ -62,8 +62,6 @@ public class LobbySettings : MonoBehaviour
         }
         else if (InvalidGhostCount(_ghostCount))
         {
-            //subtitle = "Invalid Ghost Count!";
-            //popupManager.ShowInfoPopup(subtitle, false);
             OnInvalidGhostCount(_ghostCount, _ghostCount * 2);
             return;
         }

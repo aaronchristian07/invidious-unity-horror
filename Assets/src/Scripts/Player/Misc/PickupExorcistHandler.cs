@@ -71,9 +71,7 @@ public class PickupExorcistHandler : MonoBehaviour
     private void OnExorcistPickedUp(ExorcistController exorcist)
     {
         Debug.Log("On picked up");
-        //exorcist.SetBeingHeld(true);
-        //exorcist.SetEnabledCharacterController(false);
-        //exorcist.SetEnabledPlayerInput(false);
+
         exorcist.SetBeingHeldServerRpc(true);
         exorcist.SetEnabledCharacterControllerServerRpc(false);
         exorcist.SetEnabledPlayerInputServerRpc(false);

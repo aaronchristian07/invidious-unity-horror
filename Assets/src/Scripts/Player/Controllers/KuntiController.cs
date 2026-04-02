@@ -1,30 +1,33 @@
 using Unity.Mathematics;
-using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering.Universal;
 
-public class WeweController : Controller, IGhostController, IHolder
+public class KuntiController : Controller, IGhostController, IFlier
 {
-    private WeweAnimator _weweAnimator;
+    private KuntiAnimator _kuntiAnimator;
     private RendererManager _rendererManager;
 
     private LocalTransform localTransform;
-    private Holder _holder;
+    private Flier _flier;
     private GhostSkillCooldownComponent _cd;
 
-    private bool _isInWater;
+
+    [SerializeField] private float flyVerticalSpeed = 5f;
+    [SerializeField] public float FlyHeight = 1f;
+
+    [SerializeField] private float _inputY, _targetHeight, _firstTargetHeight;
+    private bool _startedFlying, _isInWater;
     private int _waterVolumeCount;
 
     protected override void Awake()
     {
         base.Awake();
-        _weweAnimator = GetComponent<WeweAnimator>();
+        _kuntiAnimator = GetComponent<KuntiAnimator>();
         _rendererManager = GetComponent<RendererManager>();
 
-        _isInWater = false;
+        _startedFlying = _isInWater = false;
         _waterVolumeCount = 0;
 
         DisableWallCollision();
@@ -39,17 +42,16 @@ public class WeweController : Controller, IGhostController, IHolder
         {
             charController.enabled = false;
         }
-        else Debug.LogWarning("charCon wewe null. cant disable");
+        else Debug.LogWarning("charCon kunti null. cant disable");
 
-        var input = GetComponent<PlayerInput>();
+        input = GetComponent<PlayerInput>();
 
         if (IsOwner || IsServer)
         {
             PlayerEntity = entityManager.CreateEntity(
                 typeof(LocalTransform),
                 typeof(UniversalMisc),
-                typeof(Wewe),
-                typeof(Holder),
+                typeof(Flier),
                 typeof(GhostSkillCooldownComponent),
                 typeof(RendererManagerReference)
             );
@@ -66,15 +68,9 @@ public class WeweController : Controller, IGhostController, IHolder
                 MaxHealth = 3,
                 IsMoving = false,
             });
-            entityManager.SetComponentData(PlayerEntity, new Wewe
+            entityManager.SetComponentData(PlayerEntity, new Flier
             {
-                TimeHeld = 0f,
-                MaxHoldDuration = 10f,
-                IsHoldingExorcist = false,
-            });
-            entityManager.SetComponentData(PlayerEntity, new Holder
-            {
-                IsHoldingItem = false,
+                IsFlying = false,
             });
             entityManager.SetComponentData(PlayerEntity, new GhostSkillCooldownComponent
             {
@@ -122,7 +118,7 @@ public class WeweController : Controller, IGhostController, IHolder
 
     private void Start()
     {
-        //_rendererManager.SetVisibility(false);
+        _rendererManager.SetVisibility(false);
     }
 
     protected override void Update()
@@ -156,25 +152,25 @@ public class WeweController : Controller, IGhostController, IHolder
     protected override void UpdateData()
     {
         entityManager.SetComponentData(PlayerEntity, _misc);
-        entityManager.SetComponentData(PlayerEntity, _holder);
+        entityManager.SetComponentData(PlayerEntity, _flier);
         entityManager.SetComponentData(PlayerEntity, _cd);
     }
 
     protected override void ReadData()
     {
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
-        _holder = entityManager.GetComponentData<Holder>(PlayerEntity);
+        _flier = entityManager.GetComponentData<Flier>(PlayerEntity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);
     }
 
     protected override void UpdateAnimation()
     {
-        _weweAnimator.UpdateAnimations(
-            new WeweAnimator.WeweAnimationStatesDto
+        _kuntiAnimator.UpdateAnimations(
+            new KuntiAnimator.KuntiAnimationStatesDto
             {
                 inputDirection = inputDirection,
                 speed = currentSpeed,
-                isHolding = _holder.IsHoldingItem,
+                isFlying = _flier.IsFlying,
             }
         );
     }
@@ -208,7 +204,23 @@ public class WeweController : Controller, IGhostController, IHolder
 
         RotateCharacter(fwdDirection);
 
-        gravityEnabled = true;
+        if (_flier.IsFlying)
+        {
+            gravityEnabled = false;
+
+            _targetHeight += (_inputY * flyVerticalSpeed * dt);
+            
+            float newY = Mathf.MoveTowards(transform.position.y, _targetHeight, dt * 10f);
+
+            if (_startedFlying && newY == _firstTargetHeight)
+                _startedFlying = false;
+
+            y_velocity = (newY - transform.position.y) / dt;
+        }
+        else
+        {
+            gravityEnabled = true;
+        }
 
         if (gravityEnabled) ApplyGravity();
 
@@ -220,7 +232,50 @@ public class WeweController : Controller, IGhostController, IHolder
         charController.Move(velocity * dt);
     }
 
+    public void ToggleFly(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner)
+        {
+            _inputY = 0;
+            return;
+        }
+
+        if (ctx.performed)
+        {
+            Debug.Log("fly listened started");
+            if (!_flier.IsFlying)
+            {
+                _startedFlying = true;
+                _targetHeight = transform.position.y + FlyHeight;
+                _firstTargetHeight = _targetHeight;
+                SetFlying(true);
+            }
+            else
+            {
+                SetFlying(false);
+                _inputY = 0;
+            }
+        }
+    }
     
+    public void FlyVertical(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner || !_flier.IsFlying ||_startedFlying)
+        {
+            _inputY = 0;
+            return;
+        }
+
+        if (ctx.performed)
+        {
+            _inputY = ctx.ReadValue<float>();
+        }
+        else
+        {
+            _inputY = 0;
+        }
+    }
+
     private void CheckForWater()
     {
         if (_isInWater)
@@ -240,15 +295,23 @@ public class WeweController : Controller, IGhostController, IHolder
         }
     }
 
-    public void SetHoldingItem(bool flying)
+    public void SetFlying(bool flying)
     {
-        _holder.IsHoldingItem = flying;
+        _flier.IsFlying = flying;
         UpdateData();
     }
 
-    public bool GetHolding() => _holder.IsHoldingItem;
+    public bool GetFlying() => _flier.IsFlying;
 
-    public void UpdateAllTimers(GhostSkills.GhostCooldownDto dto)
+    public void SetStartedFlying (bool value) => _startedFlying = value;
+
+    public void SetTargetHeight(float value) => _targetHeight = value;
+
+    public void SetFirstTargetHeight (float value) => _firstTargetHeight = value;
+
+    public void SetInputY(float value) => _inputY = value;
+
+    public void UpdateAllTimers(KuntiSkills.GhostCooldownDto dto)
     {
         _cd.ScreamTimer = dto.ScreamTimer;
         _cd.AppearTimer = dto.AppearTimer;
@@ -267,35 +330,5 @@ public class WeweController : Controller, IGhostController, IHolder
         _waterVolumeCount = Mathf.Max(0, _waterVolumeCount);
 
         _isInWater = _waterVolumeCount > 0;
-    }
-
-    [ServerRpc]
-    public void AttachExorcistServerRpc(ulong exorcistNetObjId)
-    {
-        Debug.Log("attaching");
-        AttachExorcist(exorcistNetObjId);
-    }
-    
-    private void AttachExorcist(ulong exorcistNetObjId)
-    {
-        Vector3 additional = new Vector3(0.5f, 1f, 0f);
-        NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-        exorcistNetObj.transform.SetParent(transform);
-        exorcistNetObj.transform.localPosition = Vector3.zero + additional;
-    }
-
-    [ServerRpc]
-    public void DetachExorcistServerRpc(ulong exorcistNetObjId)
-    {
-        NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-        exorcistNetObj.TrySetParent((NetworkObject)null, true);
-        DetachExorcistClientRpc(exorcistNetObjId);
-    }
-
-    [ClientRpc]
-    private void DetachExorcistClientRpc(ulong exorcistNetObjId)
-    {
-        NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-        exorcistNetObj.transform.SetParent(null);
     }
 }

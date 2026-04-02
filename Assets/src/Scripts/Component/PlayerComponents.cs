@@ -80,3 +80,6 @@ public struct Wewe : IComponentData
     public UnityObjectRef<ExorcistController> HeldExorcist;
     public UnityObjectRef<WeweController> WeweController;
 }
+
+public struct Tuyul : IComponentData { }
+

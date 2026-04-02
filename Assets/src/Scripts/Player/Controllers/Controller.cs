@@ -38,6 +38,7 @@ public abstract class Controller : NetworkBehaviour, IMover
         var world = World.DefaultGameObjectInjectionWorld;
         entityManager = world.EntityManager;
     }
+
     protected virtual void Update()
     {
         if (!IsOwner || !IsLevelLoaded || charController == null) return;

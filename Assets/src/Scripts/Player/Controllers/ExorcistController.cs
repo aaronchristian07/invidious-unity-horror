@@ -3,7 +3,6 @@ using Unity.Mathematics;
 using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
-using UnityEngine.Android;
 using UnityEngine.InputSystem;
 
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
@@ -361,11 +360,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         UpdateData();
     }
 
-    //public void SetBeingHeld(bool value)
-    //{
-    //    _exorcist.IsBeingHeld = value;
-    //    UpdateData();
-    //}
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetBeingHeldServerRpc(bool value)
@@ -380,7 +374,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         UpdateData();
     }
 
-    //[ServerRpc]
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetEnabledCharacterControllerServerRpc(bool value)
     {
@@ -393,7 +386,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         charController.enabled = value;
     }
 
-    //[ServerRpc]
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetEnabledPlayerInputServerRpc(bool value)
     {
@@ -426,25 +418,4 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     }
 
     public void DecrementHealth() => _misc.Health = Mathf.Max(0, _misc.Health - 1);
-    
-    //private void DetachExorcist()   
-    //{
-    //    NetworkObject exorcistNetObj = GetComponent<NetworkObject>();
-    //    exorcistNetObj.transform.SetParent(null);
-    //}
-
-    //[ServerRpc]
-    //public void AttachExorcistToTransformServerRpc(Transform transform)
-    //{
-    //    Debug.Log("attaching");
-    //    AttachExorcistToTransform(transform);
-    //}
-
-    //private void AttachExorcistToTransform(Transform transform)
-    //{
-    //    Vector3 additional = new Vector3(0.5f, 1f, 0f);
-    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-    //    exorcistNetObj.transform.SetParent(transform);
-    //    exorcistNetObj.transform.localPosition = Vector3.zero;// + additional;
-    //}
 }

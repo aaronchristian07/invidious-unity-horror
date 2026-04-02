@@ -4,30 +4,25 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
-public class KuntiController : Controller, IGhostController, IFlier
+public class TuyulController : Controller, IGhostController, IHolder
 {
-    private KuntiAnimator _kuntiAnimator;
+    private TuyulAnimator _tuyulAnimator;
     private RendererManager _rendererManager;
 
     private LocalTransform localTransform;
-    private Flier _flier;
+    private Holder _holder;
     private GhostSkillCooldownComponent _cd;
 
-
-    [SerializeField] private float flyVerticalSpeed = 5f;
-    [SerializeField] public float FlyHeight = 1f;
-
-    [SerializeField] private float _inputY, _targetHeight, _firstTargetHeight;
-    private bool _startedFlying, _isInWater;
+    private bool _isInWater;
     private int _waterVolumeCount;
 
     protected override void Awake()
     {
         base.Awake();
-        _kuntiAnimator = GetComponent<KuntiAnimator>();
+        //_tuyulAnimator = GetComponent<TuyulAnimator>();
         _rendererManager = GetComponent<RendererManager>();
 
-        _startedFlying = _isInWater = false;
+        _isInWater = false;
         _waterVolumeCount = 0;
 
         DisableWallCollision();
@@ -42,16 +37,17 @@ public class KuntiController : Controller, IGhostController, IFlier
         {
             charController.enabled = false;
         }
-        else Debug.LogWarning("charCon kunti null. cant disable");
+        else Debug.LogWarning("charCon tuyul null. cant disable");
 
-        var input = GetComponent<PlayerInput>();
+        input = GetComponent<PlayerInput>();
 
         if (IsOwner || IsServer)
         {
             PlayerEntity = entityManager.CreateEntity(
                 typeof(LocalTransform),
                 typeof(UniversalMisc),
-                typeof(Flier),
+                typeof(Tuyul),
+                typeof(Holder),
                 typeof(GhostSkillCooldownComponent),
                 typeof(RendererManagerReference)
             );
@@ -68,9 +64,15 @@ public class KuntiController : Controller, IGhostController, IFlier
                 MaxHealth = 3,
                 IsMoving = false,
             });
-            entityManager.SetComponentData(PlayerEntity, new Flier
+            //entityManager.SetComponentData(PlayerEntity, new Tuyul
+            //{
+            //    TimeHeld = 0f,
+            //    MaxHoldDuration = 10f,
+            //    IsHoldingExorcist = false,
+            //});
+            entityManager.SetComponentData(PlayerEntity, new Holder
             {
-                IsFlying = false,
+                IsHoldingItem = false,
             });
             entityManager.SetComponentData(PlayerEntity, new GhostSkillCooldownComponent
             {
@@ -86,7 +88,6 @@ public class KuntiController : Controller, IGhostController, IFlier
             {
                 RendererManager = _rendererManager,
             });
-
 
             ReadData();
         }
@@ -118,7 +119,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     private void Start()
     {
-        _rendererManager.SetVisibility(false);
+        //_rendererManager.SetVisibility(false);
     }
 
     protected override void Update()
@@ -152,27 +153,27 @@ public class KuntiController : Controller, IGhostController, IFlier
     protected override void UpdateData()
     {
         entityManager.SetComponentData(PlayerEntity, _misc);
-        entityManager.SetComponentData(PlayerEntity, _flier);
+        entityManager.SetComponentData(PlayerEntity, _holder);
         entityManager.SetComponentData(PlayerEntity, _cd);
     }
 
     protected override void ReadData()
     {
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
-        _flier = entityManager.GetComponentData<Flier>(PlayerEntity);
+        _holder = entityManager.GetComponentData<Holder>(PlayerEntity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);
     }
 
     protected override void UpdateAnimation()
     {
-        _kuntiAnimator.UpdateAnimations(
-            new KuntiAnimator.KuntiAnimationStatesDto
-            {
-                inputDirection = inputDirection,
-                speed = currentSpeed,
-                isFlying = _flier.IsFlying,
-            }
-        );
+        //_tuyulAnimator.UpdateAnimations(
+        //    new TuyulAnimator.TuyulAnimationStatesDto
+        //    {
+        //        inputDirection = inputDirection,
+        //        speed = currentSpeed,
+        //        isHolding = _holder.IsHoldingItem,
+        //    }
+        //);
     }
 
     public override void MoveCharacter()
@@ -204,23 +205,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
         RotateCharacter(fwdDirection);
 
-        if (_flier.IsFlying)
-        {
-            gravityEnabled = false;
-
-            _targetHeight += (_inputY * flyVerticalSpeed * dt);
-            
-            float newY = Mathf.MoveTowards(transform.position.y, _targetHeight, dt * 10f);
-
-            if (_startedFlying && newY == _firstTargetHeight)
-                _startedFlying = false;
-
-            y_velocity = (newY - transform.position.y) / dt;
-        }
-        else
-        {
-            gravityEnabled = true;
-        }
+        gravityEnabled = true;
 
         if (gravityEnabled) ApplyGravity();
 
@@ -231,51 +216,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
         charController.Move(velocity * dt);
     }
-
-    public void ToggleFly(InputAction.CallbackContext ctx)
-    {
-        if (!IsOwner)
-        {
-            _inputY = 0;
-            return;
-        }
-
-        if (ctx.performed)
-        {
-            Debug.Log("fly listened started");
-            if (!_flier.IsFlying)
-            {
-                _startedFlying = true;
-                _targetHeight = transform.position.y + FlyHeight;
-                _firstTargetHeight = _targetHeight;
-                SetFlying(true);
-            }
-            else
-            {
-                SetFlying(false);
-                _inputY = 0;
-            }
-        }
-    }
     
-    public void FlyVertical(InputAction.CallbackContext ctx)
-    {
-        if (!IsOwner || !_flier.IsFlying ||_startedFlying)
-        {
-            _inputY = 0;
-            return;
-        }
-
-        if (ctx.performed)
-        {
-            _inputY = ctx.ReadValue<float>();
-        }
-        else
-        {
-            _inputY = 0;
-        }
-    }
-
     private void CheckForWater()
     {
         if (_isInWater)
@@ -295,23 +236,15 @@ public class KuntiController : Controller, IGhostController, IFlier
         }
     }
 
-    public void SetFlying(bool flying)
+    public void SetHoldingItem(bool flying)
     {
-        _flier.IsFlying = flying;
+        _holder.IsHoldingItem = flying;
         UpdateData();
     }
 
-    public bool GetFlying() => _flier.IsFlying;
+    public bool GetHolding() => _holder.IsHoldingItem;
 
-    public void SetStartedFlying (bool value) => _startedFlying = value;
-
-    public void SetTargetHeight(float value) => _targetHeight = value;
-
-    public void SetFirstTargetHeight (float value) => _firstTargetHeight = value;
-
-    public void SetInputY(float value) => _inputY = value;
-
-    public void UpdateAllTimers(KuntiSkills.GhostCooldownDto dto)
+    public void UpdateAllTimers(GhostSkills.GhostCooldownDto dto)
     {
         _cd.ScreamTimer = dto.ScreamTimer;
         _cd.AppearTimer = dto.AppearTimer;
@@ -331,4 +264,35 @@ public class KuntiController : Controller, IGhostController, IFlier
 
         _isInWater = _waterVolumeCount > 0;
     }
+
+    // for items later
+    //[ServerRpc]
+    //public void AttachExorcistServerRpc(ulong exorcistNetObjId)
+    //{
+    //    Debug.Log("attaching");
+    //    AttachExorcist(exorcistNetObjId);
+    //}
+    
+    //private void AttachExorcist(ulong exorcistNetObjId)
+    //{
+    //    Vector3 additional = new Vector3(0.5f, 1f, 0f);
+    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
+    //    exorcistNetObj.transform.SetParent(transform);
+    //    exorcistNetObj.transform.localPosition = Vector3.zero + additional;
+    //}
+
+    //[ServerRpc]
+    //public void DetachExorcistServerRpc(ulong exorcistNetObjId)
+    //{
+    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
+    //    exorcistNetObj.TrySetParent((NetworkObject)null, true);
+    //    DetachExorcistClientRpc(exorcistNetObjId);
+    //}
+
+    //[ClientRpc]
+    //private void DetachExorcistClientRpc(ulong exorcistNetObjId)
+    //{
+    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
+    //    exorcistNetObj.transform.SetParent(null);
+    //}
 }
