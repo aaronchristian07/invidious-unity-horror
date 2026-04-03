@@ -12,7 +12,7 @@ public class LobbyManager : MonoBehaviour
     [SerializeField] TMP_InputField UsernameField, RoomNameField, LobbyCodeField;
     [SerializeField] GameObject PrivateCheckbox, hostPanel, clientPanel;
     [SerializeField] PayloadManager PayloadManager;
-    
+
     private string username, roomName, lobbyToJoinCode;
     private bool lobbyIsPrivate;
     private bool _isUpdating, _isRefreshing, _isInteracting;
@@ -25,6 +25,8 @@ public class LobbyManager : MonoBehaviour
     private Lobby lobby;
     private float heartbeatTimer, heartbeatTimerMax, getLobbyTimer, getLobbyTimerMax;
     private string userID;
+
+    private bool IsLobbyHost => lobby.HostId == AuthenticationService.Instance.PlayerId;
 
     private void Awake()
     {
@@ -61,8 +63,36 @@ public class LobbyManager : MonoBehaviour
             float time = Time.deltaTime;
             if (lobby.HostId == AuthenticationService.Instance.PlayerId)
                 OnHandleHeartbeat(time);
-            
+
             OnUpdateLobby(time);
+        }
+    }
+
+    public async void JoinRelayBeforeStart()
+    {
+        if (IsLobbyHost)
+        {
+            try
+            {
+                Debug.Log("StartGame");
+
+                string relayCode = await RelayManager.Instance.CreateRelay();
+                Debug.Log("start game wiht relay code: " + relayCode);
+
+                Lobby relayLobby = await Lobbies.Instance.UpdateLobbyAsync(lobby.Id, new UpdateLobbyOptions
+                {
+                    Data = new Dictionary<string, DataObject> {
+                        { "RelayCode", new DataObject(DataObject.VisibilityOptions.Member, relayCode) }
+                    }
+                });
+
+                lobby = relayLobby;
+                StartGame.Instance.StartMultiplayerGame();
+            }
+            catch (LobbyServiceException e)
+            {
+                Debug.Log("lobby manager start game error: " + e);
+            }
         }
     }
 
@@ -111,28 +141,38 @@ public class LobbyManager : MonoBehaviour
             lobby = await LobbyService.Instance.GetLobbyAsync(lobby.Id);
 
             Debug.Log("updating data");
-            
+
             string kickKey = "KickedMessage_" + AuthenticationService.Instance.PlayerId;
-            Debug.Log(username + "'s kick key: " +  kickKey);
+            Debug.Log(username + "'s kick key: " + kickKey);
             if (lobby.Data != null)
             {
                 foreach (var entry in lobby.Data)
                 {
                     Debug.Log($"Key: {entry.Key} / Value: {entry.Value.Value} / Visibility: {entry.Value.Visibility}");
                 }
-            }
-            if (lobby.Data != null && lobby.Data.ContainsKey(kickKey))
-            {
-                Debug.Log("I HAVE BEEN KICKED");
-                OnLocalPlayerKicked(lobby.Data[kickKey].Value);
-                return;
-            }
 
-            if (lobby.Data != null && lobby.Data.ContainsKey("HostLeft"))
-            {
-                Debug.Log("Host has left");
-                OnHostLeft(lobby.Data["HostLeft"].Value);
-                return;
+                if (lobby.Data.ContainsKey(kickKey))
+                {
+                    Debug.Log("I HAVE BEEN KICKED");
+                    OnLocalPlayerKicked(lobby.Data[kickKey].Value);
+                    return;
+                }
+
+                if (lobby.Data.ContainsKey("HostLeft"))
+                {
+                    Debug.Log("Host has left");
+                    OnHostLeft(lobby.Data["HostLeft"].Value);
+                    return;
+                }
+
+                if (lobby.Data["RelayCode"].Value != "empty")
+                {
+                    if (!IsLobbyHost)
+                    {
+                        RelayManager.Instance.JoinRelay(lobby.Data["RelayCode"].Value);
+                    }
+                    lobby = null;
+                }
             }
         }
         catch (LobbyServiceException e)
@@ -168,11 +208,14 @@ public class LobbyManager : MonoBehaviour
             CreateLobbyOptions options = new CreateLobbyOptions
             {
                 IsPrivate = lobbyIsPrivate,
-                Player = GetPlayer()
+                Player = GetPlayer(),
+                Data = new Dictionary<string, DataObject>() {
+                    { "RelayCode", new DataObject(DataObject.VisibilityOptions.Member, "empty") }
+                }
             };
             lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
             PayloadManager.SetupConnectionPayload();
-            NetworkManager.Singleton.StartHost();
+            //NetworkManager.Singleton.StartHost();
 
             Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers + " " + username + " " + lobbyIsPrivate);
             OnHandleLobbyLabels(lobby.Name, lobby.LobbyCode);
@@ -242,7 +285,7 @@ public class LobbyManager : MonoBehaviour
 
             lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyToJoinCode, options);
             PayloadManager.SetupConnectionPayload();
-            NetworkManager.Singleton.StartClient();
+            //NetworkManager.Singleton.StartClient();
             success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by code " + lobbyToJoinCode);
         }
@@ -273,7 +316,7 @@ public class LobbyManager : MonoBehaviour
 
             lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyToJoinId, options);
             PayloadManager.SetupConnectionPayload();
-            NetworkManager.Singleton.StartClient();
+            //NetworkManager.Singleton.StartClient();
             success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by ID " + lobbyToJoinId);
         }
@@ -287,7 +330,8 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    public async void KickPlayer(string playerToKickId) {
+    public async void KickPlayer(string playerToKickId)
+    {
         if (lobby == null || _isInteracting) return;
 
         _isInteracting = true;
@@ -295,7 +339,7 @@ public class LobbyManager : MonoBehaviour
         {
             UpdateLobbyOptions options = new UpdateLobbyOptions
             {
-                Data = new Dictionary<string, DataObject> { 
+                Data = new Dictionary<string, DataObject> {
                     { "KickedMessage_" + playerToKickId,
                         new DataObject(DataObject.VisibilityOptions.Member, "You have been removed from the room!") }
                 }
@@ -313,7 +357,7 @@ public class LobbyManager : MonoBehaviour
             _isInteracting = false;
         }
     }
-    
+
     private void OnLocalPlayerLeft()
     {
         lobby = null;
@@ -403,7 +447,7 @@ public class LobbyManager : MonoBehaviour
         Debug.Log("currenly in lobby " + lobby.Name + " " + lobby.Players.Count + "/" + lobby.MaxPlayers);
         foreach (Player player in lobby.Players)
         {
-            Debug.Log(player.Id + " " + player.Data["Name"].Value);    
+            Debug.Log(player.Id + " " + player.Data["Name"].Value);
         }
     }
 

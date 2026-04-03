@@ -66,7 +66,8 @@ public class LobbySettings : MonoBehaviour
             return;
         }
         else
-            _startGame.StartMultiplayerGame();
+            //_startGame.StartMultiplayerGame();
+            lobbyManager.JoinRelayBeforeStart();
     }
 
     private int PlayerCount => lobbyManager.GetLobbyNumberOfPlayers();

@@ -8,8 +8,17 @@ public class StartGame : MonoBehaviour
     public static bool IsSingleplayer;
     private bool _isLoading;
 
+
+    public static StartGame Instance { get; private set; }
+
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
         _isLoading = false;
     }
 
@@ -26,7 +35,7 @@ public class StartGame : MonoBehaviour
     public async void StartSingleplayerGame()
     {
         if (_isLoading) return;
-        
+
         _isLoading = true;
         IsSingleplayer = true;
         await Task.Delay(3000);
