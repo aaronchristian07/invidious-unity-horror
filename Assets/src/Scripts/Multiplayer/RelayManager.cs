@@ -10,7 +10,7 @@ public class RelayManager : MonoBehaviour
 {
     public static RelayManager Instance { get; private set; }
 
-    protected void Awake()
+    private void Awake()
     {
         if (Instance != null && Instance != this)
         {

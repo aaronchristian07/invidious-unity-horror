@@ -57,7 +57,13 @@ public abstract class GhostSkills : NetworkBehaviour
         }
 
         ReadData();
+        //HandleRenderers();
     }
+
+    //private void HandleRenderers()
+    //{
+    //    _rendererManager.SetVisibility(_attackMode);
+    //}
 
     protected abstract void InitializePlayerLink();
 
@@ -129,8 +135,13 @@ public abstract class GhostSkills : NetworkBehaviour
         if (IsOwner && _cd.CanTeleport && ctx.started && _attackMode)
         {
             Debug.Log("skill attack");
+
             _attackHandler.ExecuteAttack(attackMultiplier);
+
             ghostAudio.PlayAttack();
+
+            _attackMode = false;
+
             _cd.AttackTimer = _cd.AttackMax;
             UpdateData();
         }
@@ -166,8 +177,10 @@ public abstract class GhostSkills : NetworkBehaviour
     {
         if (IsOwner && _cd.CanAttack && (ctx.started || ctx.performed))
         {
-            if (ctx.started) _rendererManager.SetVisibility(true);
-            _attackMode = true;
+            if (ctx.started)
+                _attackMode = true;
+            _rendererManager.SetVisibility(true);
+
         }
         else
         {

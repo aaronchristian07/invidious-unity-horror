@@ -19,6 +19,22 @@ public class PlayerPreferences
 
 public class PayloadManager : MonoBehaviour
 {
+    public static PayloadManager Instance { get; private set; }
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+
+        defaultGender = "female";
+        defaultGhost = "random";
+        DontDestroyOnLoad(gameObject);
+    }
+
     public static Dictionary<ulong, string> PlayerGenderChoices = new Dictionary<ulong, string>();
     public static Dictionary<ulong, string> PlayerGhostChoices = new Dictionary<ulong, string>();
 
@@ -27,13 +43,6 @@ public class PayloadManager : MonoBehaviour
 
     private string gender, defaultGender, ghost, defaultGhost;
     
-
-    private void Awake()
-    {
-        defaultGender = "female";
-        defaultGhost = "random";
-        DontDestroyOnLoad(gameObject);
-    }
 
     private void Start()
     {

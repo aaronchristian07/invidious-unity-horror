@@ -65,8 +65,12 @@ public class StartGame : MonoBehaviour
 
         _isLoading = true;
         IsSingleplayer = true;
-        await Task.Delay(3000);
+        
+        PayloadManager.Instance.SetupConnectionPayload();
+        await RelayManager.Instance.CreateRelay();
+        //await Task.Delay(3000);
         NetworkManager.Singleton.StartHost();
+        
         NetworkManager.Singleton.SceneManager.LoadScene("GameScene", LoadSceneMode.Single);
     }
 }

@@ -427,8 +427,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         if (IsOwner && input != null)
             input.enabled = value;
     }
-
-
+    
     public void Swim(InputAction.CallbackContext ctx)
     {
         throw new System.NotImplementedException();
@@ -459,7 +458,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         if (!IsServer) return;
         health.Value = Mathf.Max(0, health.Value - attackMultiplier);
     }
-    //_exoAudio.PlayHurt();
 
     public int GetHealth => health.Value;
     public int GetMaxHealth => _maxHealth;

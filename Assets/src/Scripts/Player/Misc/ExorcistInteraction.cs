@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using Unity.Entities;
 using Unity.Netcode;
@@ -7,25 +8,26 @@ using UnityEngine.InputSystem;
 public class ExorcistInteraction : NetworkBehaviour
 {
     [SerializeField] LayerMask pickupLayer;
-    [SerializeField] private float PICKUP_RANGE, RAY_RADIUS;
     [SerializeField] NetworkObject PlayerNetworkObject;
 
-    private ExorcistController _exoController;
+    [SerializeField] private ExorcistController _exoController;
 
     private EntityManager _entityManager;
     private Entity _entity;
-    //private UniversalMisc _misc;
     private Exorcist _exorcist;
-
     private ExorcistInventory _inventory;
-    [SerializeField] private CinemachineCamera cam;
-    private RaycastHit hit;
+        
+    private List<Item> items;
 
     private void Awake()
     {
-        _exoController = GetComponent<ExorcistController>();
-        _inventory = GetComponent<ExorcistInventory>();
+        _exoController = GetComponentInParent<ExorcistController>();
+        _inventory = GetComponentInParent<ExorcistInventory>();
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+
+        if (_exoController == null) Debug.LogWarning("[exointeraction] exo controller not found");
+
+        items = new List<Item>();
     }
     
     void Update()
@@ -56,11 +58,30 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         if (_entity == Entity.Null || !_entityManager.Exists(_entity)) return;
 
-        //_misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
         _exorcist = _entityManager.GetComponentData<Exorcist>(_entity);
     }
 
     private int Health => _exoController.GetHealth;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.TryGetComponent(out Item item))
+        {
+            items.Add(item);
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.TryGetComponent(out Item item))
+        {
+            if (item != null && items.Contains(item))
+            {
+                items.Remove(item);
+            }
+        }
+    }
+
 
     public void PickupItem(InputAction.CallbackContext ctx)
     {
@@ -72,9 +93,9 @@ public class ExorcistInteraction : NetworkBehaviour
         }
         if (ctx.started)
         {
-            if (Physics.SphereCast(cam.transform.position, RAY_RADIUS, cam.transform.forward, out hit, PICKUP_RANGE, pickupLayer))
+            if (items.Count > 0)
             {
-                NetworkObject netObj = hit.collider.GetComponent<NetworkObject>();
+                NetworkObject netObj = items[^1].GetComponent<NetworkObject>();
                 PickupItemServerRpc(netObj.NetworkObjectId);
                 Debug.Log("detect");
             }
@@ -86,9 +107,8 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[netObjId];
         Item item = netObj.GetComponent<Item>();
-        if (item != null)
+        if (item != null || !item.GetIsHeld())
         {
-            //Debug.Log(_inventory.ToString());
             Debug.Log("attempt pick up " + item.gameObject.name);
             bool success = _inventory.HoldItem(netObjId);
             if (success)

@@ -317,7 +317,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     public void SetInputY(float value) => _inputY = value;
 
-    public void UpdateAllTimers(KuntiSkills.GhostCooldownDto dto)
+    public void UpdateAllTimers(GhostSkills.GhostCooldownDto dto)
     {
         _cd.ScreamTimer = dto.ScreamTimer;
         _cd.AppearTimer = dto.AppearTimer;

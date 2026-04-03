@@ -214,7 +214,7 @@ public class LobbyManager : MonoBehaviour
                 }
             };
             lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
-            PayloadManager.SetupConnectionPayload();
+            PayloadManager.Instance.SetupConnectionPayload();
             //NetworkManager.Singleton.StartHost();
 
             Debug.Log("created lobby " + lobby.Name + " " + lobby.Id + " " + lobby.LobbyCode + " " + lobby.MaxPlayers + " " + username + " " + lobbyIsPrivate);
@@ -284,7 +284,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyToJoinCode, options);
-            PayloadManager.SetupConnectionPayload();
+            PayloadManager.Instance.SetupConnectionPayload();
             //NetworkManager.Singleton.StartClient();
             success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by code " + lobbyToJoinCode);
@@ -315,7 +315,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyToJoinId, options);
-            PayloadManager.SetupConnectionPayload();
+            PayloadManager.Instance.SetupConnectionPayload();
             //NetworkManager.Singleton.StartClient();
             success = true;
             Debug.Log("Joined lobby " + lobby.Name + lobby.Players.Count + " by ID " + lobbyToJoinId);

@@ -5,20 +5,13 @@ public class WaterBody : MonoBehaviour
 {
     private List<ExorcistController> controllers;
 
-    private void Start()
+    private void Awake()
     {
         controllers = new List<ExorcistController>();
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        //ExorcistController controller = other.GetComponent<ExorcistController>();
-        //if (controller != null)
-        //{
-        //    Debug.Log("enter water");
-        //    controller.SetSwimming(true);
-        //    controllers.Add(controller);
-        //}
         if (other.TryGetComponent(out ExorcistController exoController))
         {
             Debug.Log("enter water");
@@ -33,13 +26,6 @@ public class WaterBody : MonoBehaviour
 
     private void OnTriggerExit(Collider other)
     {
-        //ExorcistController controller = other.GetComponent<ExorcistController>();
-        //if (controller != null && controllers.Contains(controller))
-        //{
-        //    Debug.Log("leave water");
-        //    controller.SetSwimming(false);
-        //    controllers.Remove(controller);
-        //}
         if (other.TryGetComponent(out ExorcistController exoController))
         {
             if (exoController != null && controllers.Contains(exoController))

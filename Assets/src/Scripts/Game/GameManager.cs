@@ -121,15 +121,18 @@ public class GameManager : NetworkBehaviour
     private void LoadSingleplayerGame(ulong clientCompleted)
     {
         SpawnPlayerForClient(clientCompleted, false);
-        int ghostCount = lobbySettings.GetGhostCount();
-        for (int i = 0; i < ghostCount; i++)
-        {
-            GameObject prefab = PickGhost("Random");  // will add prefab for AI
-            Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
 
-            GameObject ghostAI = Instantiate(prefab, spawnpoint, Quaternion.identity);
-            ghostAI.GetComponent<NetworkObject>().Spawn();
-        }
+        int rng = Random.Range(1, 101);
+        int ghostCount = (rng <= 71) ? 1 : 2;
+        
+        //for (int i = 0; i < ghostCount; i++)
+        //{
+        //    GameObject prefab = PickGhost("Random");  // will add prefab for AI
+        //    Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
+
+        //    GameObject ghostAI = Instantiate(prefab, spawnpoint, Quaternion.identity);
+        //    ghostAI.GetComponent<NetworkObject>().Spawn();
+        //}
     }
 
     private void LoadMultiplayerGame(List<ulong> clientsCompleted)

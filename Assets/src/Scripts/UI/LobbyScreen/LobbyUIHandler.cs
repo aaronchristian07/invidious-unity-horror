@@ -19,7 +19,8 @@ public class LobbyUIHandler : MonoBehaviour
         }
         else
         {
-            Debug.LogError("No data source (GlobalPlayerData) found!");
+            //Debug.LogError("No data source (GlobalPlayerData) found!");
+            Debug.LogWarning("No data source (GlobalPlayerData) found!");
         }
     }
 

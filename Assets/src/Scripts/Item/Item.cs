@@ -1,9 +1,13 @@
 using Unity.Netcode;
 using UnityEngine;
+
 public class Item : NetworkBehaviour
 {
+    private NetworkVariable<bool> isHeld = new NetworkVariable<bool>();
+
     Rigidbody _rb;
     BoxCollider _collider;
+
     private Vector3 relativePosition;
     
     void Awake()
@@ -12,9 +16,23 @@ public class Item : NetworkBehaviour
         _collider = GetComponent<BoxCollider>();
     }
 
+    public override void OnNetworkSpawn()
+    {
+        isHeld.Value = false;
+    }
+
     private void Start()
     {
         relativePosition = new Vector3(0.214f, 0.674f, 0.165f);
+    }
+
+    public bool GetIsHeld() => isHeld.Value;
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetIsHeldServerRpc(bool value)
+    {
+        if (!IsServer) return;
+        isHeld.Value = value;
     }
 
     public void OnPickedUp(NetworkObject player)
@@ -23,6 +41,8 @@ public class Item : NetworkBehaviour
         transform.localPosition = relativePosition;
         transform.localRotation = Quaternion.identity;
 
+        isHeld.Value = true;
+
         SyncPhysics(true);
     }
 
@@ -30,6 +50,8 @@ public class Item : NetworkBehaviour
     {
         transform.SetParent(null);
         Debug.Log(player.transform.position);
+
+        isHeld.Value = false;
 
         SyncPhysics(false);
     }
