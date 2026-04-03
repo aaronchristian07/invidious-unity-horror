@@ -9,13 +9,17 @@ public class TuyulSteal : NetworkBehaviour
     [SerializeField] NetworkObject PlayerNetworkObject;
 
     [SerializeField] private TuyulController _tuyulController;
-
-    private EntityManager _entityManager;
-    private Entity _entity;
-    private Tuyul _tuyul;
     private ExorcistInventory _inventory;
 
+    private EntityManager _entityManager;
+    private Entity _playerEntity;
+    //private Tuyul _tuyul;
+    
+    [SerializeField] private List<ExorcistController> exorcists;
     [SerializeField] private List<Item> items;
+    private ulong _heldItemNetObjId;
+
+    public bool CanTakeItem => items.Count > 0;
 
     private void Awake()
     {
@@ -30,58 +34,48 @@ public class TuyulSteal : NetworkBehaviour
 
     void Update()
     {
-        if (_entity == Entity.Null)
+        if (_playerEntity == Entity.Null)
         {
             InitializePlayerLink();
-            if (_entity == Entity.Null) return;
+            if (_playerEntity == Entity.Null) return;
         }
-
-        ReadData();
     }
 
     private void InitializePlayerLink()
     {
-        //var query = _entityManager.CreateEntityQuery(
-        //    typeof(UniversalMisc), typeof(Exorcist)
-        //);
-        //if (query.CalculateEntityCount() > 0)
-        //{
-        //    _entity = query.GetSingletonEntity();
-        //}
-
-        _entity = _tuyulController.PlayerEntity;
+        _playerEntity = _tuyulController.PlayerEntity;
     }
 
-    void ReadData()
-    {
-        if (_entity == Entity.Null || !_entityManager.Exists(_entity)) return;
 
-        _tuyul = _entityManager.GetComponentData<Tuyul>(_entity);
-    }
+    //void ReadData()
+    //{
+    //    if (_entity == Entity.Null || !_entityManager.Exists(_entity)) return;
+
+    //    _tuyul = _entityManager.GetComponentData<Tuyul>(_entity);
+    //}
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.TryGetComponent(out Item item))
-        {
-            if (item != null && !items.Contains(item))
-            {
-                items.Add(item);
-                Debug.Log("[tuyulsteal] added item");
-            }
-        }
-        //else
+        //if (other.TryGetComponent(out Item item))
         //{
-        //    Debug.Log("[tuyulsteal] item collided, but not an item");
+        //    if (item != null && !items.Contains(item))
+        //    {
+        //        items.Add(item);
+        //        Debug.Log("[tuyulsteal] added item");
+        //    }
         //}
-        else if (other.TryGetComponent(out ExorcistController exorcist))
+        if (other.TryGetComponent(out ExorcistController exorcist))
         {
             ExorcistInventory inventory = exorcist.GetComponent<ExorcistInventory>();
             if (inventory != null && exorcist.GetIsHoldingItem())
             {
-                Item heldItem = inventory.GetHeldItemComponent();
-                if (heldItem != null && !items.Contains(heldItem))
+                Item item = inventory.GetHeldItemComponent();
+                if (item != null && !items.Contains(item))
                 {
-                    items.Add(heldItem);
+                    exorcists.Add(exorcist);
+                    items.Add(item);
+
+                    Debug.Log("[tuyulsteal] added indexes at: " + exorcists.IndexOf(exorcist) + " & " + items.IndexOf(item));
                 }
             }
         }
@@ -89,17 +83,37 @@ public class TuyulSteal : NetworkBehaviour
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.TryGetComponent(out Item item))
+        //if (other.TryGetComponent(out Item item))
+        //{
+        //    if (item != null && items.Contains(item))
+        //    {
+        //        int index = items.IndexOf(item);
+        //        Debug.Log("[tuyulsteal] item index: " + index);
+        //        exorcists.RemoveAt(index);
+        //        items.Remove(item);
+        //        Debug.Log("[tuyulsteal] item left");
+        //    }
+        //}
+        //else
+        //{
+        //    Debug.Log("[tuyulsteal] objexct left, but not an item");
+        //}
+        if (other.TryGetComponent(out ExorcistController exorcist))
         {
-            if (item != null && items.Contains(item))
+            if (exorcist != null && exorcists.Contains(exorcist))
             {
-                items.Remove(item);
+                int index = exorcists.IndexOf(exorcist);
+                Debug.Log("[tuyulsteal] exorcist index: " + index);
+                if (index < items.Count &&  items[index] != null && index >= 0)
+                    items.RemoveAt(index);
+
+                Debug.Log("[tuyulsteal] removed at index " + index);
                 Debug.Log("[tuyulsteal] item left");
             }
         }
         else
         {
-            Debug.Log("[tuyulsteal] objexct left, but not an item");
+            Debug.Log("[tuyulsteal] objexct left, but not an exoricst");
         }
     }
     
@@ -112,10 +126,13 @@ public class TuyulSteal : NetworkBehaviour
             return;
         }
         Debug.Log("[tuyulsteal] owner");
-        if (items.Count > 0)
+
+        Tuyul tuyul = _entityManager.GetComponentData<Tuyul>(_playerEntity);
+        if (items.Count > 0 && !tuyul.IsHoldingItem)
         {
             NetworkObject netObj = items[^1].GetComponent<NetworkObject>();
             PickupItemServerRpc(netObj.NetworkObjectId);
+
             Debug.Log("[tuyulsteal] detect");
         }
     }
@@ -136,8 +153,22 @@ public class TuyulSteal : NetworkBehaviour
             //    Debug.Log("[tuyulsteal] success pick up " + item.gameObject.name);
             //}
             
+            _heldItemNetObjId = netObjId;
             item.OnPickedUp(PlayerNetworkObject);
             UpdateStatesRpc(true);
+
+            //_tuyulController.SetHoldingItem(true);
+            //Tuyul tuyul = _entityManager.GetComponentData<Tuyul>(_playerEntity);
+            //tuyul.IsHoldingItem = true;
+            //tuyul.TimeHeld = 0f;
+            //_entityManager.SetComponentData(_playerEntity, tuyul);
+
+            int index = items.IndexOf(item);
+
+            if (index < items.Count && items[index] != null && index >= 0)
+                exorcists[index].SetHoldingItemServerRpc(false);
+            Debug.Log("[tuyulsteal] pickup at index: " + index);
+
             Debug.Log("[tuyulsteal] success pick up " + item.gameObject.name);
         }
         else
@@ -159,32 +190,60 @@ public class TuyulSteal : NetworkBehaviour
 
     public void ThrowItem() => ThrowItemServerRpc();
 
+    //[ServerRpc]
+    //private void ThrowItemServerRpc()
+    //{
+    //    ulong itemNetObjId = _inventory.GetHeldItem();
+
+    //    //if (itemNetObjId != 0 && itemNetObjId != _inventory.Torch.NetworkObjectId)
+    //    if (itemNetObjId != 0 && !_inventory.IsHoldingTorch)
+    //    {
+    //        bool success = _inventory.RemoveHeldItem();
+    //        Debug.Log("attempt throw " + itemNetObjId.ToString());
+
+    //        if (success)
+    //        {
+    //            NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemNetObjId];
+    //            Item item = netObj.GetComponent<Item>();
+    //            Debug.Log("success throw " + item.gameObject.name + itemNetObjId.ToString());
+    //            item.OnThrown();
+    //            //UpdateStatesRpc(false);
+    //            _tuyulController.SetHoldingItem(false);
+    //        }
+    //    }
+    //}
     [ServerRpc]
     private void ThrowItemServerRpc()
     {
-        ulong itemNetObjId = _inventory.GetHeldItem();
-
-        //if (itemNetObjId != 0 && itemNetObjId != _inventory.Torch.NetworkObjectId)
-        if (itemNetObjId != 0 && !_inventory.IsHoldingTorch)
+        if (_heldItemNetObjId != 0)
         {
-            bool success = _inventory.RemoveHeldItem();
-            Debug.Log("attempt throw " + itemNetObjId.ToString());
-
-            if (success)
-            {
-                NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemNetObjId];
-                Item item = netObj.GetComponent<Item>();
-                Debug.Log("success throw " + item.gameObject.name + itemNetObjId.ToString());
-                item.OnThrown();
-                UpdateStatesRpc(false);
-            }
+            NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[_heldItemNetObjId];
+            Item item = netObj.GetComponent<Item>();
+        
+            item.OnThrown();
+        
+            UpdateStatesRpc(false);
+            _heldItemNetObjId = 0;
+            
+            Debug.Log("[tuyulsteal] success throw " + item.gameObject.name);
         }
     }
 
 
-    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    //[Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
+    //[ClientRpc]
+    [Rpc(SendTo.Owner)]
     private void UpdateStatesRpc(bool value)
     {
-        _tuyulController.SetHoldingItem(value);
+        //_tuyulController.SetHoldingItem(value);
+        if (IsOwner)
+        {
+            Debug.Log("[tuyulsteal] owner setcomponentdata");
+            _tuyulController.SetHoldingItem(true);
+            Tuyul tuyul = _entityManager.GetComponentData<Tuyul>(_playerEntity);
+            tuyul.IsHoldingItem = true;
+            tuyul.TimeHeld = 0f;
+            _entityManager.SetComponentData(_playerEntity, tuyul);
+        }
     }
 }

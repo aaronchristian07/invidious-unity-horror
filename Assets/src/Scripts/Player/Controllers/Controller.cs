@@ -12,6 +12,7 @@ public abstract class Controller : NetworkBehaviour, IMover
     protected EntityManager entityManager;
 
     protected UniversalMisc _misc;
+    private ShowControls _sc;
 
     protected CharacterController charController;
     protected ExorcistAnimator exorcistAnimator;
@@ -160,5 +161,14 @@ public abstract class Controller : NetworkBehaviour, IMover
             input.enabled = value;
         }
         else Debug.LogWarning("Input null");
+    }
+
+    public void ToggleRequestShowControls(InputAction.CallbackContext ctx)
+    {
+        if (ctx.started)
+        {
+            _sc.RequestShowControls = !_sc.RequestShowControls;
+            entityManager.SetComponentData(PlayerEntity, _sc);
+        }
     }
 }

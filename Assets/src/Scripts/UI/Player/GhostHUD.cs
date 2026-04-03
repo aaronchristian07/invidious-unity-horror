@@ -4,12 +4,16 @@ using UnityEngine;
 
 public class GhostHUD : MonoBehaviour
 {
-    [SerializeField] private TextMeshProUGUI GhostNameLabel, TeleportCooldownLabel, ScreamCooldownLabel, AppearCooldownLabel, SpecialCooldownLabel;
-    
+    [SerializeField] private TextMeshProUGUI GhostNameLabel, TeleportCooldownLabel, ScreamCooldownLabel, AppearCooldownLabel, SpecialCooldownLabel,
+        Q_interactLabel, F_interactLabel;
+    [SerializeField] GameObject ControlLabels, AttackIcon;
     private EntityManager _entityManager;
     private Entity _entity;
 
     private GhostSkillCooldownComponent _cd;
+    private ShowControls _sc;
+    //private Wewe _wewe;
+    //private Tuyul _tuyul;
 
     private IGhostController _ghostController;
 
@@ -35,11 +39,23 @@ public class GhostHUD : MonoBehaviour
 
         ReadData();
         UpdateCooldowns();
+        UpdateInteractLabels();
+        SetControlsVisibility();
+        ToggleAttackIcon();
     }
 
     private void ReadData()
     {
         _cd = _entityManager.GetComponentData<GhostSkillCooldownComponent>(_entity);
+        _sc = _entityManager.GetComponentData<ShowControls>(_entity);
+
+        //if (_ghostController != null)
+        //{
+        //    if (_ghostController is WeweController weweController)
+        //        _wewe = _entityManager.GetComponentData<Wewe>(_entity);
+        //    else if (_ghostController is TuyulController tuyulController)
+        //        _tuyul = _entityManager.GetComponentData<Tuyul>(_entity);
+        //}
     }
     
     private void FindLocalPlayer()
@@ -124,6 +140,59 @@ public class GhostHUD : MonoBehaviour
                 SpecialCooldownLabel.gameObject.SetActive(true);
                 SpecialCooldownLabel.text = cooldown.ToString();
             }
+        }
+    }
+
+    private void UpdateInteractLabels()
+    {
+        if (Q_interactLabel != null)
+        {
+            if (_ghostController is TuyulController tuyulController)
+            {
+                if (tuyulController == null) return;
+
+                var steal = tuyulController.GetComponent<TuyulSteal>();
+                if (steal != null)
+                {
+                    Q_interactLabel.gameObject.SetActive(steal.CanTakeItem);
+                }
+            }
+            else if (_ghostController is WeweController weweController)
+            {
+                if (weweController == null) return;
+                
+                var kidnap = weweController.GetComponent<PickupExorcistHandler>();
+                if (kidnap != null)
+                {
+                    Q_interactLabel.gameObject.SetActive(kidnap.CanKidnap);
+                }
+            }
+
+        }
+        //if (F_interactLabel != null)
+        //{
+
+        //}
+    }
+
+    public void SetControlsVisibility() => ControlLabels.SetActive(_sc.RequestShowControls);
+
+    private void ToggleAttackIcon()
+    {
+        if (_ghostController is KuntiController kuntiController)
+        {
+            GhostSkills skills = kuntiController.GetComponent<GhostSkills>();
+            AttackIcon.SetActive(skills.AttackMode);
+        }
+        else if (_ghostController is KuntiController tuyulController)
+        {
+            GhostSkills skills = tuyulController.GetComponent<GhostSkills>();
+            AttackIcon.SetActive(skills.AttackMode);
+        }
+        else if (_ghostController is KuntiController weweController)
+        {
+            GhostSkills skills = weweController.GetComponent<GhostSkills>();
+            AttackIcon.SetActive(skills.AttackMode);
         }
     }
 }

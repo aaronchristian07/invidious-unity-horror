@@ -55,7 +55,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 typeof(Exorcist),
                 typeof(Holder),
                 typeof(Climber),
-                typeof(Swimmer)
+                typeof(Swimmer),
+                typeof(ShowControls)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
                 {
@@ -93,6 +94,10 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 IsSwimming = false,
                 BreathlessTime = 0f,
                 WaterVolumeCount = 0,
+            });
+            entityManager.SetComponentData(PlayerEntity, new ShowControls
+            {
+                RequestShowControls = false
             });
 
             ReadData();
@@ -401,6 +406,19 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private void SetBeingHeldClientRpc(bool value)
     {
         _exorcist.IsBeingHeld = value;
+        UpdateData();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetHoldingItemServerRpc(bool value)
+    {
+        SetHoldingItemClientRpc(value);
+    }
+
+    [ClientRpc]
+    private void SetHoldingItemClientRpc(bool value)
+    {
+        _holder.IsHoldingItem = value;
         UpdateData();
     }
 

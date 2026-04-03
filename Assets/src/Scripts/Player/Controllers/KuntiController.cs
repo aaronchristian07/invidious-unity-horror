@@ -54,7 +54,8 @@ public class KuntiController : Controller, IGhostController, IFlier
                 typeof(UniversalMisc),
                 typeof(Flier),
                 typeof(GhostSkillCooldownComponent),
-                typeof(RendererManagerReference)
+                typeof(RendererManagerReference),
+                typeof(ShowControls)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
             {
@@ -86,6 +87,10 @@ public class KuntiController : Controller, IGhostController, IFlier
             entityManager.SetComponentData(PlayerEntity, new RendererManagerReference
             {
                 RendererManager = _rendererManager,
+            });
+            entityManager.SetComponentData(PlayerEntity, new ShowControls
+            {
+                RequestShowControls = false
             });
 
 

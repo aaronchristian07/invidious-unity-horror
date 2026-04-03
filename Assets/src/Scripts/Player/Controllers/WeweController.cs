@@ -51,7 +51,8 @@ public class WeweController : Controller, IGhostController, IHolder
                 typeof(Wewe),
                 typeof(Holder),
                 typeof(GhostSkillCooldownComponent),
-                typeof(RendererManagerReference)
+                typeof(RendererManagerReference),
+                typeof(ShowControls)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
             {
@@ -89,6 +90,10 @@ public class WeweController : Controller, IGhostController, IHolder
             entityManager.SetComponentData(PlayerEntity, new RendererManagerReference
             {
                 RendererManager = _rendererManager,
+            });
+            entityManager.SetComponentData(PlayerEntity, new ShowControls
+            {
+                RequestShowControls = false
             });
 
             ReadData();
@@ -249,9 +254,9 @@ public class WeweController : Controller, IGhostController, IHolder
         }
     }
 
-    public void SetHoldingItem(bool flying)
+    public void SetHoldingItem(bool holding)
     {
-        _holder.IsHoldingItem = flying;
+        _holder.IsHoldingItem = holding;
         UpdateData();
     }
 

@@ -91,8 +91,13 @@ public struct Tuyul : IComponentData
     public bool IsHoldingItem;
     public bool PendingRelease;
 
-    public UnityObjectRef<Item> HeldItem;
+    //public UnityObjectRef<Item> HeldItem;
     public UnityObjectRef<TuyulController> TuyulController;
-    
+
+}
+
+public struct ShowControls : IComponentData
+{
+    public bool RequestShowControls;
 }
 

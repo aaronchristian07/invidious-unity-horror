@@ -38,9 +38,9 @@ public class Item : NetworkBehaviour
         isHeld.Value = value;
     }
 
-    public void OnPickedUp(NetworkObject player)
+    public void OnPickedUp(NetworkObject netObj)
     {
-        transform.SetParent(player.transform);
+        transform.SetParent(netObj.transform);
         transform.localPosition = relativePosition;
         transform.localRotation = Quaternion.identity;
 

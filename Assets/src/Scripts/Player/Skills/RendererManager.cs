@@ -32,7 +32,7 @@ public class RendererManager : NetworkBehaviour
         foreach (var l in lights) l.enabled = isVisible;
     }
 
-    [ServerRpc]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void RequestVisibilityServerRpc(bool isVisible)
     {
         UpdateVisibilityRpc(isVisible);

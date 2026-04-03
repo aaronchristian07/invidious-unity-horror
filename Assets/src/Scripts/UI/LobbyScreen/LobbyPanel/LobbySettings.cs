@@ -40,6 +40,7 @@ public class LobbySettings : MonoBehaviour
         {
             _ghostCount = count;
             Debug.Log($"Set ghost count to {count}");
+            labelManager.EditGhostCountLabel(count);
         }
     }
     private void OnInvalidGhostCount(int _ghostCount, int requiredPlayerCount)

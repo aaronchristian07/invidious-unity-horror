@@ -7,21 +7,22 @@ public partial struct KidnapSystem : ISystem
     {
         float dt = SystemAPI.Time.DeltaTime;
 
-        foreach (var wewe in
-            SystemAPI.Query<RefRW<Wewe>>())
+        foreach (var (wewe, cd) in
+            SystemAPI.Query<RefRW<Wewe>, RefRW<GhostSkillCooldownComponent>>())
         {
             if (!wewe.ValueRO.IsHoldingExorcist) continue;
 
             wewe.ValueRW.TimeHeld += dt;
+            Debug.Log("[kidnapsystem] time held: " + wewe.ValueRO.TimeHeld);
 
             if (wewe.ValueRO.TimeHeld >= wewe.ValueRO.MaxHoldDuration)
             {
-                ReleaseExorcist(wewe);
+                ReleaseExorcist(wewe, cd);
             }
         }
     }
 
-    private void ReleaseExorcist(RefRW<Wewe> wewe)
+    private void ReleaseExorcist(RefRW<Wewe> wewe, RefRW<GhostSkillCooldownComponent> cd)
     {
         ExorcistController exorcistController = wewe.ValueRW.HeldExorcist.Value;
         WeweController weweController = wewe.ValueRW.WeweController.Value;
@@ -31,6 +32,7 @@ public partial struct KidnapSystem : ISystem
             wewe.ValueRW.PendingRelease = true;
             wewe.ValueRW.IsHoldingExorcist = false;
             wewe.ValueRW.TimeHeld = 0f;
+            cd.ValueRW.SpecialTimer = cd.ValueRO.SpecialMax;
         }
     }
 }

@@ -39,7 +39,8 @@ public class TuyulSkills : GhostSkills
             if (ctx.started)
             {
                 Debug.Log("Special triggered");
-                if (_tuyulSteal != null)
+                Tuyul tuyul = _entityManager.GetComponentData <Tuyul>(_entity);
+                if (_tuyulSteal != null && !tuyul.IsHoldingItem)
                     _tuyulSteal.PickupItem();
                 else
                     Debug.LogWarning("Pickup handler null");

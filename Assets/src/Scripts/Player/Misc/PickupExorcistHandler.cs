@@ -11,6 +11,8 @@ public class PickupExorcistHandler : MonoBehaviour
 
     [SerializeField] private List<ExorcistController> targetsInRange;
 
+    public bool CanKidnap => targetsInRange.Count > 0;
+
     private void Awake()
     {
         targetsInRange = new List<ExorcistController>();
@@ -56,15 +58,15 @@ public class PickupExorcistHandler : MonoBehaviour
 
     public ExorcistController ExecutePickup()
     {
-        Debug.Log("Received execute");
-        if (targetsInRange.Count <= 0) return null;
-        Debug.Log("0 targets");
+        Wewe wewe = _entityManager.GetComponentData<Wewe>(_playerEntity);
+        if (targetsInRange.Count <= 0 || !wewe.IsHoldingExorcist) return null;
+        
         ExorcistController exorcist = targetsInRange[0];
         if (exorcist == null) return null;
-        Debug.Log("exorcist deteceted");
-
+        
         OnExorcistPickedUp(exorcist);
         _weweController.SetHoldingItem(true);
+        
         return exorcist;
     }
 

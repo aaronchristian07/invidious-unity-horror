@@ -7,9 +7,11 @@ public class ExorcistHUD : MonoBehaviour
     [SerializeField] private Slider healthSlider, breathSlider;
     [SerializeField] private CanvasGroup breathCanvasGroup;
     [SerializeField] private RawImage blood;
+    [SerializeField] private GameObject ControlLabels;
 
     private EntityManager _entityManager;
     private Entity _entity;
+    private ShowControls _sc;
 
     private ExorcistController _exoController;
 
@@ -45,12 +47,14 @@ public class ExorcistHUD : MonoBehaviour
         ReadData();
         UpdateBars();
         HandleShowBlood();
+        SetControlsVisibility();
     }
 
     private void ReadData()
     {
         _misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
         _swimmer = _entityManager.GetComponentData<Swimmer>(_entity);
+        _sc = _entityManager.GetComponentData<ShowControls>(_entity);
     }
 
     private void InitializePlayerLink()
@@ -103,4 +107,5 @@ public class ExorcistHUD : MonoBehaviour
     public void HandleShowBlood() => blood.enabled = (Health != MaxHealth);
     private int Health => _exoController.GetHealth;
     private int MaxHealth => _exoController.GetMaxHealth;
+    public void SetControlsVisibility() => ControlLabels.SetActive(_sc.RequestShowControls);
 }

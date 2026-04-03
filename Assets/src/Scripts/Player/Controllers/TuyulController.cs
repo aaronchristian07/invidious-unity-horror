@@ -12,7 +12,8 @@ public class TuyulController : Controller, IGhostController, IHolder
     private TuyulSteal _tuyulSteal;
 
     private LocalTransform localTransform;
-    private Holder _holder;
+    //private Holder _tuyul;
+    private Tuyul _tuyul;
     private GhostSkillCooldownComponent _cd;
 
     private bool _isInWater;
@@ -50,9 +51,10 @@ public class TuyulController : Controller, IGhostController, IHolder
                 typeof(LocalTransform),
                 typeof(UniversalMisc),
                 typeof(Tuyul),
-                typeof(Holder),
+                //typeof(Holder),
                 typeof(GhostSkillCooldownComponent),
-                typeof(RendererManagerReference)
+                typeof(RendererManagerReference),
+                typeof(ShowControls)
             );
             entityManager.SetComponentData(PlayerEntity, new LocalTransform
             {
@@ -72,11 +74,12 @@ public class TuyulController : Controller, IGhostController, IHolder
                 TimeHeld = 0f,
                 MaxHoldDuration = 10f,
                 IsHoldingItem = false,
+                TuyulController = this,
             });
-            entityManager.SetComponentData(PlayerEntity, new Holder
-            {
-                IsHoldingItem = false,
-            });
+            //entityManager.SetComponentData(PlayerEntity, new Holder
+            //{
+            //    IsHoldingItem = false,
+            //});
             entityManager.SetComponentData(PlayerEntity, new GhostSkillCooldownComponent
             {
                 ScreamMax = 15f,
@@ -90,6 +93,10 @@ public class TuyulController : Controller, IGhostController, IHolder
             entityManager.SetComponentData(PlayerEntity, new RendererManagerReference
             {
                 RendererManager = _rendererManager,
+            });
+            entityManager.SetComponentData(PlayerEntity, new ShowControls
+            {
+                RequestShowControls = false
             });
 
             ReadData();
@@ -164,7 +171,7 @@ public class TuyulController : Controller, IGhostController, IHolder
         if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
         
         entityManager.SetComponentData(PlayerEntity, _misc);
-        entityManager.SetComponentData(PlayerEntity, _holder);
+        entityManager.SetComponentData(PlayerEntity, _tuyul);
         entityManager.SetComponentData(PlayerEntity, _cd);
     }
 
@@ -173,7 +180,7 @@ public class TuyulController : Controller, IGhostController, IHolder
         if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
 
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
-        _holder = entityManager.GetComponentData<Holder>(PlayerEntity);
+        _tuyul = entityManager.GetComponentData<Tuyul>(PlayerEntity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);
     }
 
@@ -184,7 +191,7 @@ public class TuyulController : Controller, IGhostController, IHolder
         //    {
         //        inputDirection = inputDirection,
         //        speed = currentSpeed,
-        //        isHolding = _holder.IsHoldingItem,
+        //        isHolding = _tuyul.IsHoldingItem,
         //    }
         //);
     }
@@ -196,17 +203,17 @@ public class TuyulController : Controller, IGhostController, IHolder
         Tuyul tuyul = entityManager.GetComponentData<Tuyul>(PlayerEntity);
         if (!tuyul.PendingRelease) return;
 
-        Item item = tuyul.HeldItem.Value;
-        if (item != null)
-        {
-            _tuyulSteal.ThrowItem();
-        }
+        //Item item = tuyul.HeldItem.Value;
+        //if (item != null)
+        //{
+        //    _tuyulSteal.ThrowItem();
+        //}
+        
+        _tuyulSteal.ThrowItem();
 
-        SetHoldingItem(false);
-
+        tuyul.IsHoldingItem = false;
         tuyul.PendingRelease = false;
-        tuyul.HeldItem = default;
-        tuyul.TuyulController = default;
+        //tuyul.TuyulController = default;
         entityManager.SetComponentData(PlayerEntity, tuyul);
     }
 
@@ -270,13 +277,13 @@ public class TuyulController : Controller, IGhostController, IHolder
         }
     }
 
-    public void SetHoldingItem(bool flying)
+    public void SetHoldingItem(bool holding)
     {
-        _holder.IsHoldingItem = flying;
+        _tuyul.IsHoldingItem = holding;
         UpdateData();
     }
 
-    public bool GetHolding() => _holder.IsHoldingItem;
+    public bool GetHolding() => _tuyul.IsHoldingItem;
 
     public void UpdateAllTimers(GhostSkills.GhostCooldownDto dto)
     {

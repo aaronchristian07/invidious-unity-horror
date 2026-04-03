@@ -34,6 +34,8 @@ public abstract class GhostSkills : NetworkBehaviour
     protected IGhostController ghostController;
     protected GhostAudio ghostAudio;
 
+    public bool AttackMode => _attackMode;
+
     protected virtual void Awake()
     {
         _cc = GetComponent<CharacterController>();

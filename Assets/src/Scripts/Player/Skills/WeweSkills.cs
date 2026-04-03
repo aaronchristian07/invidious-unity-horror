@@ -40,8 +40,9 @@ public class WeweSkills : GhostSkills
 
             if (ctx.started)
             {
+                Wewe wewe = _entityManager.GetComponentData<Wewe>(_entity);
                 Debug.Log("Special triggered");
-                if (_pickupHandler != null)
+                if (_pickupHandler != null && !wewe.IsHoldingExorcist)
                     _pickupHandler.ExecutePickup();
                 else
                     Debug.LogWarning("Pickup handler null");

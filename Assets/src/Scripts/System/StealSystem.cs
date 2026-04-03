@@ -7,30 +7,35 @@ public partial struct StealSystem : ISystem
     {
         float dt = SystemAPI.Time.DeltaTime;
 
-        foreach (var tuyul in
-            SystemAPI.Query<RefRW<Tuyul>>())
+        foreach (var (tuyul, cd) in
+            SystemAPI.Query<RefRW<Tuyul>, RefRW<GhostSkillCooldownComponent>>())
         {
             if (!tuyul.ValueRO.IsHoldingItem) continue;
 
             tuyul.ValueRW.TimeHeld += dt;
+            Debug.Log("[stealsystem] time held: " + tuyul.ValueRO.TimeHeld);
 
             if (tuyul.ValueRO.TimeHeld >= tuyul.ValueRO.MaxHoldDuration)
             {
-                ReleaseItem(tuyul);
+                ReleaseItem(tuyul, cd);
             }
         }
     }
 
-    private void ReleaseItem(RefRW<Tuyul> tuyul)
+    private void ReleaseItem(RefRW<Tuyul> tuyul, RefRW<GhostSkillCooldownComponent> cd)
     {
-        Item item = tuyul.ValueRW.HeldItem.Value;
+        //Item item = tuyul.ValueRW.HeldItem.Value;
         TuyulController tuyulController = tuyul.ValueRW.TuyulController.Value;
 
-        if (item != null)
-        {
-            tuyul.ValueRW.PendingRelease = true;
-            tuyul.ValueRW.IsHoldingItem = false;
-            tuyul.ValueRW.TimeHeld = 0f;
-        }
+        //if (item != null)
+        //{
+        //    tuyul.ValueRW.PendingRelease = true;
+        //    tuyul.ValueRW.IsHoldingItem = false;
+        //    tuyul.ValueRW.TimeHeld = 0f;
+        //}
+        tuyul.ValueRW.PendingRelease = true;
+        tuyul.ValueRW.IsHoldingItem = false;
+        tuyul.ValueRW.TimeHeld = 0f;
+        cd.ValueRW.SpecialTimer = cd.ValueRO.SpecialMax;
     }
 }
