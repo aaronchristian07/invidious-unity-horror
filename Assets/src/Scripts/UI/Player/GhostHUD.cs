@@ -6,7 +6,7 @@ public class GhostHUD : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI GhostNameLabel, TeleportCooldownLabel, ScreamCooldownLabel, AppearCooldownLabel, SpecialCooldownLabel,
         Q_interactLabel, F_interactLabel;
-    [SerializeField] GameObject ControlLabels, AttackIcon;
+    [SerializeField] GameObject ControlLabels, AtackIconGroup;
     private EntityManager _entityManager;
     private Entity _entity;
 
@@ -41,7 +41,7 @@ public class GhostHUD : MonoBehaviour
         UpdateCooldowns();
         UpdateInteractLabels();
         SetControlsVisibility();
-        ToggleAttackIcon();
+        ToggleAtackIconGroup();
     }
 
     private void ReadData()
@@ -147,21 +147,25 @@ public class GhostHUD : MonoBehaviour
     {
         if (Q_interactLabel != null)
         {
+            Debug.Log("[ghostHUD] q interact not null");
             if (_ghostController is TuyulController tuyulController)
             {
+                Debug.Log("[ghostHUD] is tuyul");
                 if (tuyulController == null) return;
 
-                var steal = tuyulController.GetComponent<TuyulSteal>();
+                Debug.Log("[ghostHUD] tuyul not null");
+                var steal = tuyulController.GetComponentInChildren<TuyulSteal>();
                 if (steal != null)
                 {
                     Q_interactLabel.gameObject.SetActive(steal.CanTakeItem);
+                    Debug.Log("[ghostHUD] steal not null, set to: " + steal.CanTakeItem);
                 }
             }
             else if (_ghostController is WeweController weweController)
             {
                 if (weweController == null) return;
                 
-                var kidnap = weweController.GetComponent<PickupExorcistHandler>();
+                var kidnap = weweController.GetComponentInChildren<PickupExorcistHandler>();
                 if (kidnap != null)
                 {
                     Q_interactLabel.gameObject.SetActive(kidnap.CanKidnap);
@@ -177,22 +181,37 @@ public class GhostHUD : MonoBehaviour
 
     public void SetControlsVisibility() => ControlLabels.SetActive(_sc.RequestShowControls);
 
-    private void ToggleAttackIcon()
+    private void ToggleAtackIconGroup()
     {
-        if (_ghostController is KuntiController kuntiController)
+        if (AtackIconGroup == null) return;
+        Debug.Log("[ghostHUD] toggling attack icon");
+        //if (_ghostController is KuntiController kuntiController)
+        //{
+        //    GhostSkills skills = kuntiController.GetComponent<GhostSkills>();
+        //    AtackIconGroup.SetActive(skills.AttackMode);
+        //}
+        //else if (_ghostController is TuyulController tuyulController)
+        //{
+        //    GhostSkills skills = tuyulController.GetComponent<GhostSkills>();
+        //    AtackIconGroup.SetActive(skills.AttackMode);
+        //    Debug.Log("[ghostHUD] attack icon - is tuyul, set to: " + skills.AttackMode);
+        //}
+        //else if (_ghostController is WeweController weweController)
+        //{
+        //    GhostSkills skills = weweController.GetComponent<GhostSkills>();
+        //    AtackIconGroup.SetActive(skills.AttackMode);
+        //}
+
+        if (_ghostController == null) return;
+        if (_ghostController is MonoBehaviour ghostMb)
         {
-            GhostSkills skills = kuntiController.GetComponent<GhostSkills>();
-            AttackIcon.SetActive(skills.AttackMode);
-        }
-        else if (_ghostController is KuntiController tuyulController)
-        {
-            GhostSkills skills = tuyulController.GetComponent<GhostSkills>();
-            AttackIcon.SetActive(skills.AttackMode);
-        }
-        else if (_ghostController is KuntiController weweController)
-        {
-            GhostSkills skills = weweController.GetComponent<GhostSkills>();
-            AttackIcon.SetActive(skills.AttackMode);
+            if (ghostMb == null) return;
+            GhostSkills skills = ghostMb.GetComponent<GhostSkills>();
+            if (skills != null)
+            {
+                AtackIconGroup.SetActive(skills.AttackMode());
+                Debug.Log("[ghostHUD] skills not null, setting to: " + skills.AttackMode());
+            }
         }
     }
 }

@@ -34,7 +34,7 @@ public abstract class GhostSkills : NetworkBehaviour
     protected IGhostController ghostController;
     protected GhostAudio ghostAudio;
 
-    public bool AttackMode => _attackMode;
+    public bool AttackMode() => _attackMode;
 
     protected virtual void Awake()
     {
@@ -97,7 +97,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseScream(InputAction.CallbackContext ctx)
     {
-        if (IsOwner && _cd.CanScream || ctx.started)
+        if (IsOwner && _cd.CanScream && ctx.started)
         {
             Debug.Log("scream trigger");
             Debug.Log("play scream audio");
@@ -182,7 +182,6 @@ public abstract class GhostSkills : NetworkBehaviour
             if (ctx.started)
                 _attackMode = true;
             _rendererManager.SetVisibility(true);
-
         }
         else
         {
