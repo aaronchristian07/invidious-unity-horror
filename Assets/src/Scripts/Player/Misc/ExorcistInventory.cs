@@ -19,6 +19,14 @@ public class ExorcistInventory : NetworkBehaviour
     [SerializeField] public GameObject Torch;
     [SerializeField] Transform HandHoldItem;
 
+    public Item GetHeldItemComponent() => NetworkManager.SpawnManager.SpawnedObjects[inventory.Slot0].GetComponent<Item>();
+    public void SetEmptyHand()
+    {
+        inventory.Slot0 = 0;
+        inventory.Occupied0 = false;
+        UpdateStatesRpc(false);
+    }
+
     void Awake()
     {
         _exoController = GetComponent<ExorcistController>();

@@ -128,6 +128,11 @@ public class WeweController : Controller, IGhostController, IHolder
     {
         base.Update();
 
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity))
+        {
+            return;
+        }
+        
         localTransform.Position = new float3(
             transform.position.x,
             transform.position.y,
@@ -155,6 +160,8 @@ public class WeweController : Controller, IGhostController, IHolder
 
     protected override void UpdateData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _holder);
         entityManager.SetComponentData(PlayerEntity, _cd);
@@ -162,6 +169,8 @@ public class WeweController : Controller, IGhostController, IHolder
 
     protected override void ReadData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
         _holder = entityManager.GetComponentData<Holder>(PlayerEntity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);

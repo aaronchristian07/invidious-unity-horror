@@ -1,3 +1,4 @@
+using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
@@ -157,6 +158,8 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     protected override void UpdateData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _flier);
         entityManager.SetComponentData(PlayerEntity, _cd);
@@ -164,6 +167,8 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     protected override void ReadData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
         _flier = entityManager.GetComponentData<Flier>(PlayerEntity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);

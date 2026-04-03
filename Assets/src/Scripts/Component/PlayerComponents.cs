@@ -84,5 +84,15 @@ public struct Wewe : IComponentData
     public UnityObjectRef<WeweController> WeweController;
 }
 
-public struct Tuyul : IComponentData { }
+public struct Tuyul : IComponentData
+{
+    public float TimeHeld;
+    public float MaxHoldDuration;
+    public bool IsHoldingItem;
+    public bool PendingRelease;
+
+    public UnityObjectRef<Item> HeldItem;
+    public UnityObjectRef<TuyulController> TuyulController;
+    
+}
 

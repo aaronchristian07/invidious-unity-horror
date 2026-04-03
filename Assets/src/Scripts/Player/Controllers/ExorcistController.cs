@@ -21,6 +21,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private LocalTransform localTransform;
 
     [SerializeField] private bool _isBeingHeld;
+    public bool GetIsHoldingItem() => _holder.IsHoldingItem;
 
     protected override void Awake()
     {

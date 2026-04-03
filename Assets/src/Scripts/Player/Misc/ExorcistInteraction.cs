@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Unity.Cinemachine;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
@@ -17,7 +16,7 @@ public class ExorcistInteraction : NetworkBehaviour
     private Exorcist _exorcist;
     private ExorcistInventory _inventory;
         
-    private List<Item> items;
+    [SerializeField] private List<Item> items;
 
     private void Awake()
     {
@@ -67,8 +66,15 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         if (other.TryGetComponent(out Item item))
         {
-            items.Add(item);
+            if (item != null && !items.Contains(item))
+            {
+                items.Add(item);
+                Debug.Log("[exorcistInteraction] added item");
+            }
         }
+        else
+            Debug.Log("[exorcistInteraction] object collided, but not item");
+        Debug.Log("[exorcistInteraction] ontriggerenter list len: " + items.Count);
     }
 
     private void OnTriggerExit(Collider other)
@@ -78,8 +84,12 @@ public class ExorcistInteraction : NetworkBehaviour
             if (item != null && items.Contains(item))
             {
                 items.Remove(item);
+                Debug.Log("[exorcistInteraction] removed item");
             }
         }
+        else
+            Debug.Log("[exorcistInteraction] object left, but not item");
+        Debug.Log("[exorcistInteraction] ontriggerexit list len: " + items.Count);
     }
 
 
@@ -107,7 +117,7 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[netObjId];
         Item item = netObj.GetComponent<Item>();
-        if (item != null || !item.GetIsHeld())
+        if (item != null && !item.GetIsHeld())
         {
             Debug.Log("attempt pick up " + item.gameObject.name);
             bool success = _inventory.HoldItem(netObjId);
@@ -149,7 +159,7 @@ public class ExorcistInteraction : NetworkBehaviour
                 NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[itemNetObjId];
                 Item item = netObj.GetComponent<Item>();
                 Debug.Log("success throw " + item.gameObject.name + itemNetObjId.ToString());
-                item.OnThrown(PlayerNetworkObject);
+                item.OnThrown();
                 UpdateStatesRpc(false);
             }
         }

@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.AI;
 
 public class Item : NetworkBehaviour
 {
@@ -9,7 +10,8 @@ public class Item : NetworkBehaviour
     BoxCollider _collider;
 
     private Vector3 relativePosition;
-    
+    private bool _isInWater;
+
     void Awake()
     {
         _rb = GetComponent<Rigidbody>();
@@ -18,7 +20,8 @@ public class Item : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        isHeld.Value = false;
+        if (IsServer)
+            isHeld.Value = false;
     }
 
     private void Start()
@@ -46,10 +49,9 @@ public class Item : NetworkBehaviour
         SyncPhysics(true);
     }
 
-    public void OnThrown(NetworkObject player)
+    public void OnThrown()
     {
         transform.SetParent(null);
-        Debug.Log(player.transform.position);
 
         isHeld.Value = false;
 
@@ -88,5 +90,23 @@ public class Item : NetworkBehaviour
         _rb.isKinematic = isHeld;
         _rb.useGravity = !isHeld;
         _collider.enabled = !isHeld;
+    }
+    private void CheckForWater()
+    {
+        if (_isInWater)
+        {
+            TeleportToSafety();
+        }
+    }
+
+    public void TeleportToSafety()
+    {
+        float searchRadius = 20f;
+
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, searchRadius, NavMesh.AllAreas))
+        {
+            transform.position = hit.position + Vector3.up * 1.5f;
+            Debug.Log("ghost tp to land");
+        }
     }
 }

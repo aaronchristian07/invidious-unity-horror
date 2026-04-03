@@ -1,3 +1,4 @@
+using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
@@ -8,6 +9,7 @@ public class TuyulController : Controller, IGhostController, IHolder
 {
     private TuyulAnimator _tuyulAnimator;
     private RendererManager _rendererManager;
+    private TuyulSteal _tuyulSteal;
 
     private LocalTransform localTransform;
     private Holder _holder;
@@ -21,6 +23,7 @@ public class TuyulController : Controller, IGhostController, IHolder
         base.Awake();
         //_tuyulAnimator = GetComponent<TuyulAnimator>();
         _rendererManager = GetComponent<RendererManager>();
+        _tuyulSteal = GetComponentInChildren<TuyulSteal>();
 
         _isInWater = false;
         _waterVolumeCount = 0;
@@ -64,12 +67,12 @@ public class TuyulController : Controller, IGhostController, IHolder
                 //MaxHealth = 3,
                 IsMoving = false,
             });
-            //entityManager.SetComponentData(PlayerEntity, new Tuyul
-            //{
-            //    TimeHeld = 0f,
-            //    MaxHoldDuration = 10f,
-            //    IsHoldingExorcist = false,
-            //});
+            entityManager.SetComponentData(PlayerEntity, new Tuyul
+            {
+                TimeHeld = 0f,
+                MaxHoldDuration = 10f,
+                IsHoldingItem = false,
+            });
             entityManager.SetComponentData(PlayerEntity, new Holder
             {
                 IsHoldingItem = false,
@@ -126,6 +129,11 @@ public class TuyulController : Controller, IGhostController, IHolder
     {
         base.Update();
 
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity))
+        {
+            return;
+        }
+
         localTransform.Position = new float3(
             transform.position.x,
             transform.position.y,
@@ -136,6 +144,7 @@ public class TuyulController : Controller, IGhostController, IHolder
         entityManager.SetComponentData(PlayerEntity, localTransform);
 
         CheckForWater();
+        PollStealRelease();
     }
     
     private void DisableWallCollision()
@@ -152,6 +161,8 @@ public class TuyulController : Controller, IGhostController, IHolder
 
     protected override void UpdateData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+        
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _holder);
         entityManager.SetComponentData(PlayerEntity, _cd);
@@ -159,6 +170,8 @@ public class TuyulController : Controller, IGhostController, IHolder
 
     protected override void ReadData()
     {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
         _misc = entityManager.GetComponentData<UniversalMisc>(PlayerEntity);
         _holder = entityManager.GetComponentData<Holder>(PlayerEntity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(PlayerEntity);
@@ -174,6 +187,27 @@ public class TuyulController : Controller, IGhostController, IHolder
         //        isHolding = _holder.IsHoldingItem,
         //    }
         //);
+    }
+
+    private void PollStealRelease()
+    {
+        if (PlayerEntity == Entity.Null || !entityManager.Exists(PlayerEntity)) return;
+
+        Tuyul tuyul = entityManager.GetComponentData<Tuyul>(PlayerEntity);
+        if (!tuyul.PendingRelease) return;
+
+        Item item = tuyul.HeldItem.Value;
+        if (item != null)
+        {
+            _tuyulSteal.ThrowItem();
+        }
+
+        SetHoldingItem(false);
+
+        tuyul.PendingRelease = false;
+        tuyul.HeldItem = default;
+        tuyul.TuyulController = default;
+        entityManager.SetComponentData(PlayerEntity, tuyul);
     }
 
     public override void MoveCharacter()
@@ -264,35 +298,4 @@ public class TuyulController : Controller, IGhostController, IHolder
 
         _isInWater = _waterVolumeCount > 0;
     }
-
-    // for items later
-    //[ServerRpc]
-    //public void AttachExorcistServerRpc(ulong exorcistNetObjId)
-    //{
-    //    Debug.Log("attaching");
-    //    AttachExorcist(exorcistNetObjId);
-    //}
-    
-    //private void AttachExorcist(ulong exorcistNetObjId)
-    //{
-    //    Vector3 additional = new Vector3(0.5f, 1f, 0f);
-    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-    //    exorcistNetObj.transform.SetParent(transform);
-    //    exorcistNetObj.transform.localPosition = Vector3.zero + additional;
-    //}
-
-    //[ServerRpc]
-    //public void DetachExorcistServerRpc(ulong exorcistNetObjId)
-    //{
-    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-    //    exorcistNetObj.TrySetParent((NetworkObject)null, true);
-    //    DetachExorcistClientRpc(exorcistNetObjId);
-    //}
-
-    //[ClientRpc]
-    //private void DetachExorcistClientRpc(ulong exorcistNetObjId)
-    //{
-    //    NetworkObject exorcistNetObj = NetworkManager.SpawnManager.SpawnedObjects[exorcistNetObjId];
-    //    exorcistNetObj.transform.SetParent(null);
-    //}
 }

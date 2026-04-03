@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 public class TuyulSkills : GhostSkills
 {
-    private PickupExorcistHandler _pickupHandler;
+    private TuyulSteal _tuyulSteal;
 
     protected override void Awake()
     {
@@ -12,10 +12,10 @@ public class TuyulSkills : GhostSkills
         ghostController = GetComponent<TuyulController>();
         _entity = ghostController.PlayerEntity;
         
-        _pickupHandler = GetComponentInChildren<PickupExorcistHandler>();
-        if (_pickupHandler == null)
+        _tuyulSteal = GetComponentInChildren<TuyulSteal>();
+        if (_tuyulSteal == null)
         {
-            Debug.LogWarning("pickuphandler not found");
+            Debug.LogWarning("tuyulsteal not found");
         }
     }
 
@@ -39,19 +39,11 @@ public class TuyulSkills : GhostSkills
             if (ctx.started)
             {
                 Debug.Log("Special triggered");
-                if (_pickupHandler != null)
-                    _pickupHandler.ExecutePickup();
+                if (_tuyulSteal != null)
+                    _tuyulSteal.PickupItem();
                 else
                     Debug.LogWarning("Pickup handler null");
             }
-            else
-            {
-                Debug.LogWarning("not ctx started");
-            }
-        }
-        else
-        {
-            Debug.LogWarning("not tuyul");
         }
     }
 }
