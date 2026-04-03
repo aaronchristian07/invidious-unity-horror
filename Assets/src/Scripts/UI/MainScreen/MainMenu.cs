@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -32,6 +33,16 @@ public class MainMenu : MonoBehaviour
             return;
         }
         _isQuitting = true;
+        OnApplicationQuit();
         Application.Quit();
     }
+    private void OnApplicationQuit()
+    {
+        if (NetworkManager.Singleton != null &&
+            NetworkManager.Singleton.IsListening)
+        {
+            NetworkManager.Singleton.Shutdown();
+        }
+    }
+
 }

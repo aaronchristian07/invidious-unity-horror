@@ -31,14 +31,14 @@ public class RelayManager : MonoBehaviour
             RelayServerData relayServerData = new RelayServerData(allocation, "dtls");
 
             NetworkManager.Singleton.GetComponent<UnityTransport>().SetRelayServerData(relayServerData);
-            
+
             NetworkManager.Singleton.StartHost();
 
             return joinCode;
         }
         catch (RelayServiceException e)
         {
-            Debug.Log("create relay error: " +  e);
+            Debug.Log("create relay error: " + e);
             return null;
         }
     }
@@ -61,4 +61,16 @@ public class RelayManager : MonoBehaviour
             Debug.Log(e);
         }
     }
+
+    #if UNITY_EDITOR
+    private void OnDisable()
+    {
+        if (NetworkManager.Singleton != null &&
+            NetworkManager.Singleton.IsListening)
+        {
+            NetworkManager.Singleton.Shutdown();
+            Debug.Log("[RelayManager] Shutdown on editor stop");
+        }
+    }
+    #endif
 }

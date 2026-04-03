@@ -8,13 +8,13 @@ public class LobbySettings : MonoBehaviour
     private LobbyLabelManager labelManager;
     [SerializeField] private StartGame _startGame;
     [SerializeField] private int _ghostCount;
-    
+
     public int GetGhostCount() => _ghostCount;
 
     private void Awake()
     {
         _ghostCount = 1;
-        
+
         lobbyManager = lobbyManagerObject.GetComponent<LobbyManager>();
         popupManager = lobbyManagerObject.GetComponent<PopupManager>();
         labelManager = lobbyManagerObject.GetComponent<LobbyLabelManager>();
