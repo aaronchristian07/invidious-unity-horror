@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Netcode;
@@ -7,7 +8,8 @@ using UnityEngine.InputSystem;
 
 public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, ISwimmer
 {
-    [SerializeField] protected float JumpPower, SprintMultiplier, CrouchMultiplier;
+    [SerializeField] private float JumpPower, SprintMultiplier, CrouchMultiplier;
+    private float SlownessMultiplier = 1f;
     private NetworkVariable<int> health = new NetworkVariable<int>();
     private const int _maxHealth = 3;
 
@@ -22,6 +24,8 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     [SerializeField] private bool _isBeingHeld;
     public bool GetIsHoldingItem() => _holder.IsHoldingItem;
+    
+    public void SetSlownessMultiplier(float value) => SlownessMultiplier = value;
 
     protected override void Awake()
     {
@@ -271,6 +275,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             {
                 targetSpeed *= _swimmer.SwimmingSpeedMultiplier;
             }
+            targetSpeed *= SlownessMultiplier;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, Acceleration * dt);
 
             // move

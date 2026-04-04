@@ -28,6 +28,7 @@ public class TuyulController : Controller, IGhostController, IHolder
 
         _isInWater = false;
         _waterVolumeCount = 0;
+        BaseSpeed *= 1.5f;
 
         DisableWallCollision();
     }

@@ -97,7 +97,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseScream(InputAction.CallbackContext ctx)
     {
-        if (IsOwner && _cd.CanScream && ctx.started)
+        if ((IsServer || IsOwner) && _cd.CanScream && ctx.started)
         {
             Debug.Log("scream trigger");
             Debug.Log("play scream audio");
@@ -109,7 +109,7 @@ public abstract class GhostSkills : NetworkBehaviour
     public void UseAppear(InputAction.CallbackContext ctx)
     {
         Debug.Log("appear trigger");
-        if (IsOwner && _cd.CanAppear && ctx.started && !_attackMode)  // cant appear when in attack mode because already visible
+        if ((IsServer || IsOwner) && _cd.CanAppear && ctx.started && !_attackMode)  // cant appear when in attack mode because already visible
         {
             Debug.Log("skill appear");
             _rendererManager.SetVisibility(true);
@@ -122,7 +122,7 @@ public abstract class GhostSkills : NetworkBehaviour
     public void UseTeleport(InputAction.CallbackContext ctx)
     {
         Debug.Log("tp trigger");
-        if (IsOwner && _cd.CanTeleport && ctx.started)
+        if ((IsServer || IsOwner) && _cd.CanTeleport && ctx.started)
         {
             Debug.Log("skill teleport");
             TeleportServerRpc();
@@ -134,7 +134,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseAttack(InputAction.CallbackContext ctx)
     {
-        if (IsOwner && _cd.CanTeleport && ctx.started && _attackMode)
+        if ((IsServer || IsOwner) && _cd.CanTeleport && ctx.started && _attackMode)
         {
             Debug.Log("skill attack");
 

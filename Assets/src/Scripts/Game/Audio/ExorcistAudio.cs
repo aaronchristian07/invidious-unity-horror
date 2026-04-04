@@ -4,14 +4,14 @@ using UnityEngine;
 
 public class ExorcistAudio : NetworkBehaviour
 {
-    public struct ExorcistSoundStatesDto: ISoundDto
+    public struct ExorcistSoundStatesDto : ISoundDto
     {
         public Vector2 inputDirection;
         public bool isGrounded, isSprinting, isCrouching, isSwimming;
     }
 
     [SerializeField] private AudioSource _audioSource;
-    [SerializeField] private AudioClip[] walkSounds, swimSounds, hurtSounds;
+    [SerializeField] private AudioClip[] walkSounds, swimSounds, hurtSounds, heartbeatSounds;
     private AudioClip _clipToBePlayed;
 
     [Range(0, 1)][SerializeField] private float walkVolume = 0.5f;
@@ -21,24 +21,31 @@ public class ExorcistAudio : NetworkBehaviour
     private Entity _playerEntity;
     private EntityManager _entityManager;
     private UniversalMisc _misc;
-    
+
     private ExorcistSoundStatesDto _ss;
 
     private ExorcistController _exoController;
 
-    private float footstepTimer, swimTimer;
+    private float footstepTimer, swimTimer, heartbeatTimer;
+    private float heartbeatInterval = 1.2f;
+
     private float baseStepSpeed = 0.5f;
     private int currHealth;
-    
+    [SerializeField] private bool isNearGhost = false;
+
     private bool _isInitialized;
 
     [Range(0, 1)][SerializeField] private float baseVolume = 0.5f;
+
+    [Rpc(SendTo.Owner)]
+    public void SetNearGhostRpc(bool value) => isNearGhost = value;
 
     private void Awake()
     {
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
 
         _isInitialized = false;
+        footstepTimer = swimTimer = heartbeatTimer = 0;
 
         _exoController = GetComponent<ExorcistController>();
     }
@@ -52,8 +59,9 @@ public class ExorcistAudio : NetworkBehaviour
         }
 
         ReadData();
+        HandleNearGhost();
     }
-    
+
     private int Health => _exoController.GetHealth;
 
     [ServerRpc]
@@ -89,7 +97,7 @@ public class ExorcistAudio : NetworkBehaviour
             }
         }
     }
-    
+
     public void HandleSounds(ISoundDto dto)
     {
         if (dto is ExorcistSoundStatesDto exoDto)
@@ -107,7 +115,7 @@ public class ExorcistAudio : NetworkBehaviour
     private void HandleFootsteps(float dt)
     {
         if (!_ss.isGrounded || _ss.inputDirection == Vector2.zero) return;
-        
+
         float interval = baseStepSpeed;
         if (_ss.isSprinting) interval *= 0.6f;
         else if (_ss.isCrouching) interval *= 1.4f;
@@ -131,7 +139,7 @@ public class ExorcistAudio : NetworkBehaviour
 
         PlayFootstepServerRpc(volume);
     }
-    
+
     [ServerRpc]
     private void PlayFootstepServerRpc(float volume)
     {
@@ -157,7 +165,7 @@ public class ExorcistAudio : NetworkBehaviour
         else if (isIdle) interval *= 2f;
 
         swimTimer -= dt;
-        
+
         if (swimTimer <= 0)
         {
             PlaySwimming(_ss.isSprinting, isIdle);
@@ -227,5 +235,25 @@ public class ExorcistAudio : NetworkBehaviour
     {
         //AudioClip clip = healSounds[Random.Range(0, healSounds.Length)];
         //_audioSource.PlayOneShot(clip, volume);
+    }
+
+    private void HandleNearGhost()
+    {
+        if (isNearGhost)
+        {
+            heartbeatTimer -= Time.deltaTime;
+            if (heartbeatTimer <= 0)
+            {
+                AudioClip clip = heartbeatSounds[Random.Range(0, heartbeatSounds.Length)];
+                if (clip == null)
+                {
+                    Debug.LogWarning("[exorcistAudio] heartbeat sound null");
+                    return;
+                }
+                Debug.Log("[exorcistaudio] play heartbeat");
+                _audioSource.PlayOneShot(clip, baseVolume);
+                heartbeatTimer += heartbeatInterval;
+            }
+        }
     }
 }
