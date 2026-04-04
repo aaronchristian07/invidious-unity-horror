@@ -7,22 +7,27 @@ using static PhaseManager;
 
 public class GhostAIController : NetworkBehaviour
 {
-    public float detectionRadius = 15f;
-    public float roamRadius = 20f;
-    public float teleportChance = 0.05f;
+    private float detectionRadius = 15f;
+    private float roamRadius = 20f;
+    private float teleportChance = 0.05f;
+    
     public float interactionWaitTime = 3f;
+    private float interactionRadius = 5f;
 
     private NavMeshAgent _agent;
-    private Transform _currentTarget;
+    [SerializeField] private Transform _currentTarget;
     private GameObject _currentTargetObject;
     private string _currentTargetTag;
 
-    private Coroutine _stuckCheckCoroutine;
+    private Coroutine _targetHandlingCoroutine;
+    
     public float stuckCheckInterval = 3f;
     public float minimumStuckDistance = 0.5f;
     private Vector3 _lastPosition;
     private float _stuckTimer;
 
+    [SerializeField] float distanceBetweenPlayer;
+    [SerializeField] float distanceBetweenInteractable;
 
     private HashSet<GameObject> _visitedObjects = new HashSet<GameObject>();
 
@@ -35,8 +40,8 @@ public class GhostAIController : NetworkBehaviour
         if (IsServer)
         {
             StartCoroutine(AI_BrainLoop());
-            _stuckCheckCoroutine = StartCoroutine(StuckDetectionLoop());
-            StartCoroutine(AI_TargetHandling());
+            StartCoroutine(StuckDetectionLoop());
+            //StartCoroutine(AI_TargetHandling());
             StartCoroutine(TeleportLogicLoop());
 
             DisableWallCollision();
@@ -62,10 +67,17 @@ public class GhostAIController : NetworkBehaviour
                 _agent.destination = _currentTarget.position;
                 Debug.Log($"[GhostAI] heading to: {_currentTargetObject.name}");
 
-                yield return new WaitUntil(() => !_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance);
+                yield return new WaitUntil(() =>
+                    _currentTarget == null ||
+                    (!_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance)
+                );
 
-                Debug.Log("[GhostAI] interacting for 3 seconds");
-                yield return new WaitForSeconds(interactionWaitTime);
+                if (_currentTarget != null)
+                {
+                    yield return StartCoroutine(AI_TargetHandling());
+                }
+
+                Debug.Log("[GhostAI] Interaction complete, target abandoned");
 
                 _visitedObjects.Add(_currentTargetObject);
                 _currentTarget = null;
@@ -189,7 +201,50 @@ public class GhostAIController : NetworkBehaviour
 
     private IEnumerator AI_TargetHandling()
     {
-        yield return null;
+        if (_currentTarget != null && _currentTargetTag != "")
+        {
+            switch (_currentTargetTag)
+            {
+                case "Player":
+                    //float distanceBetweenPlayer;
+                    do
+                    {
+                        yield return new WaitForSeconds(0.5f);
+                        distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
+                        _currentTarget = _currentTargetObject.transform;
+                    }
+                    while (distanceBetweenPlayer <= detectionRadius);
+                    break;
+
+                case "Interactable":
+                    Debug.Log("[GhostAI] handling interactable");
+                    //float distanceBetweenInteractable;
+                    do
+                    {
+                        yield return new WaitForSeconds(1f);
+                        distanceBetweenInteractable = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
+                        _currentTarget = _currentTargetObject.transform;
+                    }
+                    while (distanceBetweenInteractable > interactionRadius);
+
+                    Debug.Log("[GhostAI] near interactable");
+                    if (_currentTargetObject.TryGetComponent(out Lamp lamp))
+                    {
+                        Debug.Log("[GhostAI] found lamp component");
+                        if (!lamp.Shining)
+                        {
+                            Debug.Log("[GhostAI] lamp is off, abandoning");
+                            AbandonTarget();
+                            yield return null;
+                        }
+
+                        Debug.Log("[GhostAI] try disable lamp");
+                        lamp.DisableLampServerRpc();
+                    }
+                    break;
+            }
+        }
+        yield return new WaitForSeconds(2);
     }
 
     private IEnumerator StuckDetectionLoop()
@@ -198,25 +253,30 @@ public class GhostAIController : NetworkBehaviour
         {
             Vector3 startPos = transform.position;
             yield return new WaitForSeconds(stuckCheckInterval);
+            Debug.Log("[GhostAI] checking for stuck");
 
-            if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance)
-            {
+            //if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance)
+            //{
                 float distMoved = Vector3.Distance(transform.position, startPos);
-
+                Debug.Log($"[GhostAI] moved {distMoved} from last posiiton");
                 if (distMoved < minimumStuckDistance)
                 {
                     Debug.LogWarning($"[GhostAI] stuck. abandoning: {_currentTargetObject}");
-
-                    if (_currentTargetObject != null)
-                        _visitedObjects.Add(_currentTargetObject);
-
-                    _currentTarget = null;
-                    _currentTargetObject = null;
+                    AbandonTarget();
+                    _agent.ResetPath();
                 }
-            }
+            //}
         }
     }
 
+    private void AbandonTarget()
+    {
+        if (_currentTargetObject != null)
+            _visitedObjects.Add(_currentTargetObject);
+
+        _currentTarget = null;
+        _currentTargetObject = null;
+    }
 
     private IEnumerator TeleportLogicLoop()
     {
