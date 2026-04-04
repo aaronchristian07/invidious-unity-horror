@@ -99,7 +99,7 @@ public class KuntiController : Controller, IGhostController, IFlier
 
         if (charController != null)
             charController.enabled = true;
-        
+
         firstPersonCamera.gameObject.SetActive(false);
 
         if (IsOwner)
@@ -148,7 +148,7 @@ public class KuntiController : Controller, IGhostController, IFlier
             CheckForWater();
         }
     }
-    
+
     private void DisableWallCollision()
     {
         int ghostLayer = LayerMask.NameToLayer("Ghost");
@@ -199,7 +199,7 @@ public class KuntiController : Controller, IGhostController, IFlier
             Debug.LogWarning("Cant move, level not loaded");
             return;
         }
-        
+
         // obtain move direction
         Vector3 fwdDirection, rightDirection;
 
@@ -225,7 +225,7 @@ public class KuntiController : Controller, IGhostController, IFlier
             gravityEnabled = false;
 
             _targetHeight += (_inputY * flyVerticalSpeed * dt);
-            
+
             float newY = Mathf.MoveTowards(transform.position.y, _targetHeight, dt * 10f);
 
             if (_startedFlying && newY == _firstTargetHeight)
@@ -273,10 +273,10 @@ public class KuntiController : Controller, IGhostController, IFlier
             }
         }
     }
-    
+
     public void FlyVertical(InputAction.CallbackContext ctx)
     {
-        if (!IsOwner || !_flier.IsFlying ||_startedFlying)
+        if (!IsOwner || !_flier.IsFlying || _startedFlying)
         {
             _inputY = 0;
             return;

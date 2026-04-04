@@ -15,6 +15,14 @@ public class GhostAIController : NetworkBehaviour
     private NavMeshAgent _agent;
     private Transform _currentTarget;
     private GameObject _currentTargetObject;
+    private string _currentTargetTag;
+
+    private Coroutine _stuckCheckCoroutine;
+    public float stuckCheckInterval = 3f;
+    public float minimumStuckDistance = 0.5f;
+    private Vector3 _lastPosition;
+    private float _stuckTimer;
+
 
     private HashSet<GameObject> _visitedObjects = new HashSet<GameObject>();
 
@@ -27,11 +35,14 @@ public class GhostAIController : NetworkBehaviour
         if (IsServer)
         {
             StartCoroutine(AI_BrainLoop());
+            _stuckCheckCoroutine = StartCoroutine(StuckDetectionLoop());
+            StartCoroutine(AI_TargetHandling());
             StartCoroutine(TeleportLogicLoop());
 
             DisableWallCollision();
         }
     }
+
 
     private void DisableWallCollision()
     {
@@ -87,6 +98,7 @@ public class GhostAIController : NetworkBehaviour
             if (_currentTargetObject != null)
             {
                 _currentTarget = _currentTargetObject.transform;
+                _currentTargetTag = "Player";
                 Debug.Log("[GhostAI] set dst to player");
                 return;
             }
@@ -98,7 +110,8 @@ public class GhostAIController : NetworkBehaviour
             if (_currentTargetObject != null)
             {
                 _currentTarget = _currentTargetObject.transform;
-                Debug.Log("[GhostAI] set dst to ritual"); 
+                Debug.Log("[GhostAI] set dst to ritual");
+                _currentTargetTag = "Ritual";
                 return;
             }
 
@@ -106,6 +119,7 @@ public class GhostAIController : NetworkBehaviour
             if (_currentTargetObject != null)
             {
                 _currentTarget = _currentTargetObject.transform;
+                _currentTargetTag = "Player";
                 Debug.Log("[GhostAI] set dst to player");
                 return;
             }
@@ -114,6 +128,7 @@ public class GhostAIController : NetworkBehaviour
             if (_currentTargetObject != null)
             {
                 _currentTarget = _currentTargetObject.transform;
+                _currentTargetTag = "Interactable";
                 Debug.Log("[GhostAI] set dst to interactable"); 
                 return;
             }    
@@ -125,6 +140,7 @@ public class GhostAIController : NetworkBehaviour
         else
         {
             _currentTarget = null;
+            _currentTargetTag = "";
             // not implemented yet
         }
     }
@@ -170,6 +186,37 @@ public class GhostAIController : NetworkBehaviour
             }
         }
     }
+
+    private IEnumerator AI_TargetHandling()
+    {
+        yield return null;
+    }
+
+    private IEnumerator StuckDetectionLoop()
+    {
+        while (true)
+        {
+            Vector3 startPos = transform.position;
+            yield return new WaitForSeconds(stuckCheckInterval);
+
+            if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance)
+            {
+                float distMoved = Vector3.Distance(transform.position, startPos);
+
+                if (distMoved < minimumStuckDistance)
+                {
+                    Debug.LogWarning($"[GhostAI] stuck. abandoning: {_currentTargetObject}");
+
+                    if (_currentTargetObject != null)
+                        _visitedObjects.Add(_currentTargetObject);
+
+                    _currentTarget = null;
+                    _currentTargetObject = null;
+                }
+            }
+        }
+    }
+
 
     private IEnumerator TeleportLogicLoop()
     {
