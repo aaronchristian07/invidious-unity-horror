@@ -2,7 +2,7 @@ using UnityEngine;
 using Unity.Netcode;
 using System.Collections;
 
-public class Lamp : NetworkBehaviour
+public class Lamp : NetworkBehaviour, IInteractable
 {
     [SerializeField] private MeshRenderer _lampRenderer;
     private int _materialIndex = 0;

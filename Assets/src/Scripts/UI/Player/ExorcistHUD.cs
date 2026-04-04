@@ -1,3 +1,4 @@
+using TMPro;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,6 +9,8 @@ public class ExorcistHUD : MonoBehaviour
     [SerializeField] private CanvasGroup breathCanvasGroup;
     [SerializeField] private RawImage blood;
     [SerializeField] private GameObject ControlLabels;
+    [SerializeField] private TextMeshProUGUI R_interactLabel, F_interactLabel;
+
 
     private EntityManager _entityManager;
     private Entity _entity;
@@ -46,6 +49,7 @@ public class ExorcistHUD : MonoBehaviour
 
         ReadData();
         UpdateBars();
+        UpdateInteractLabels();
         HandleShowBlood();
         SetControlsVisibility();
     }
@@ -101,6 +105,27 @@ public class ExorcistHUD : MonoBehaviour
             {
                 breathCanvasGroup.alpha = Mathf.MoveTowards(breathCanvasGroup.alpha, opacity, Time.deltaTime * 2f);
             }
+        }
+    }
+
+    private void UpdateInteractLabels()
+    {
+        ExorcistInteraction interaction = _exoController.GetComponentInChildren<ExorcistInteraction>();
+        if (interaction != null)
+        {
+            if (R_interactLabel != null)
+            {
+                R_interactLabel.gameObject.SetActive(interaction.CanTakeItem());
+            }
+            else
+                Debug.LogWarning("[exorcistHUD] R interact null");
+
+            if (F_interactLabel != null)
+            {
+                F_interactLabel.gameObject.SetActive(interaction.CanInteract());
+            }
+            else
+                Debug.LogWarning("[exorcistHUD] F interact null");
         }
     }
 

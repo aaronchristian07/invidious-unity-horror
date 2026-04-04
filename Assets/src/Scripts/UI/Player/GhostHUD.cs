@@ -173,10 +173,20 @@ public class GhostHUD : MonoBehaviour
             }
 
         }
-        //if (F_interactLabel != null)
-        //{
-
-        //}
+        if (F_interactLabel != null)
+        {
+            Debug.Log("[ghostHUD] F interact not null");
+            if (_ghostController is Controller controller)
+            {
+                if (controller == null) return;
+                GhostInteraction interaction = controller.GetComponentInChildren<GhostInteraction>();
+                if (interaction != null)
+                {
+                    AtackIconGroup.SetActive(interaction.CanInteract());
+                    Debug.Log("[ghostHUD] interaction not null, setting to: " + interaction.CanInteract());
+                }
+            }
+        }
     }
 
     public void SetControlsVisibility() => ControlLabels.SetActive(_sc.RequestShowControls);
@@ -203,14 +213,14 @@ public class GhostHUD : MonoBehaviour
         //}
 
         if (_ghostController == null) return;
-        if (_ghostController is MonoBehaviour ghostMb)
+        if (_ghostController is Controller controller)
         {
-            if (ghostMb == null) return;
-            GhostSkills skills = ghostMb.GetComponent<GhostSkills>();
+            if (controller == null) return;
+            GhostSkills skills = controller.GetComponent<GhostSkills>();
             if (skills != null)
             {
-                AtackIconGroup.SetActive(skills.AttackMode());
-                Debug.Log("[ghostHUD] skills not null, setting to: " + skills.AttackMode());
+                AtackIconGroup.SetActive(skills.ShowAttack);
+                Debug.Log("[ghostHUD] skills not null, setting to: " + skills.ShowAttack);
             }
         }
     }

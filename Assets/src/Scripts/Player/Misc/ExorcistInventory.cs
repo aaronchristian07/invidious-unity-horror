@@ -19,7 +19,18 @@ public class ExorcistInventory : NetworkBehaviour
     [SerializeField] public GameObject Torch;
     [SerializeField] Transform HandHoldItem;
 
-    public Item GetHeldItemComponent() => NetworkManager.SpawnManager.SpawnedObjects[inventory.Slot0].GetComponent<Item>();
+    public Item GetHeldItemComponent()
+    {
+        try
+        {
+            return NetworkManager.SpawnManager.SpawnedObjects[inventory.Slot0].GetComponent<Item>();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public void SetEmptyHand()
     {
         inventory.Slot0 = 0;

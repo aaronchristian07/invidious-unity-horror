@@ -25,6 +25,7 @@ public abstract class GhostSkills : NetworkBehaviour
     private float _searchRadius = 10f;
     private int _maxAttempts = 20;
     private bool _attackMode = false;
+    private bool _showAttack = false;
 
     protected Entity _entity;
     protected EntityManager _entityManager;
@@ -34,7 +35,8 @@ public abstract class GhostSkills : NetworkBehaviour
     protected IGhostController ghostController;
     protected GhostAudio ghostAudio;
 
-    public bool AttackMode() => _attackMode;
+    //public bool AttackMode() => _attackMode;
+    public bool ShowAttack => _showAttack;
 
     protected virtual void Awake()
     {
@@ -177,16 +179,22 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void OnAttackMode(InputAction.CallbackContext ctx)
     {
-        if (IsOwner && _cd.CanAttack && (ctx.started || ctx.performed))
+        if (ctx.started || ctx.performed)
         {
-            if (ctx.started)
-                _attackMode = true;
-            _rendererManager.SetVisibility(true);
+            _showAttack = true;
+            if (IsOwner && _cd.CanAttack)
+            {
+                if (ctx.started)
+                    _attackMode = true;
+                _rendererManager.SetVisibility(true);
+            }
+            else
+            {
+                _attackMode = false;
+                _rendererManager.SetVisibility(false);
+            }
         }
         else
-        {
-            _attackMode = false;
-            _rendererManager.SetVisibility(false);
-        }
+            _showAttack = false;
     }
 }

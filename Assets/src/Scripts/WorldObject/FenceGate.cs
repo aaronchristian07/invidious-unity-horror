@@ -2,7 +2,7 @@ using UnityEngine;
 using Unity.Netcode;
 using System.Collections;
 
-public class FenceGate : NetworkBehaviour
+public class FenceGate : NetworkBehaviour, IInteractable
 {
     [SerializeField] private Transform leftGatePivot, rightGatePivot;
     [SerializeField] private float leftOpenAngleOffset = -90f;

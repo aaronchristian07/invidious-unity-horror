@@ -62,3 +62,5 @@ public interface IGhostAudio
     public void PlayTeleport();
     public void PlayAttack();
 }
+
+public interface IInteractable { };
