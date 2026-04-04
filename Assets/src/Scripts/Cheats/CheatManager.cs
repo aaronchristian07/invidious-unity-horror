@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class CheatManager : MonoBehaviour
@@ -38,7 +39,14 @@ public class CheatManager : MonoBehaviour
                         lobbyUIHandler.RefreshUI();
                         Debug.Log("cheat dualimsatu activated");
                         break;
+
+                    case "demonlord":
+                        PhaseManager.Instance.IncrementCurrentPhaseServerRpc();
+                        break;
                 }
+
+                // clear inputs
+                currentInput = "";
             }
         }
         
