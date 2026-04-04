@@ -11,7 +11,7 @@ public class GhostAIController : NetworkBehaviour
     private float roamRadius = 20f;
     private float teleportChance = 0.05f;
     
-    public float interactionWaitTime = 3f;
+    public float interactionWaitTime = 1.5f;
     private float interactionRadius = 5f;
 
     private NavMeshAgent _agent;
@@ -29,7 +29,7 @@ public class GhostAIController : NetworkBehaviour
     [SerializeField] float distanceBetweenPlayer;
     [SerializeField] float distanceBetweenInteractable;
 
-    private HashSet<GameObject> _visitedObjects = new HashSet<GameObject>();
+    private List<GameObject> _visitedObjects = new List<GameObject>();
 
     private GamePhase CurrentPhase => PhaseManager.Instance.GetCurrentPhase();
 
@@ -47,8 +47,7 @@ public class GhostAIController : NetworkBehaviour
             DisableWallCollision();
         }
     }
-
-
+    
     private void DisableWallCollision()
     {
         int ghostLayer = LayerMask.NameToLayer("Ghost");
@@ -60,6 +59,9 @@ public class GhostAIController : NetworkBehaviour
     {
         while (true)
         {
+            if (_visitedObjects.Count > 10)
+                _visitedObjects.RemoveAt(0);    
+
             FindBestTarget();
 
             if (_currentTarget != null)
@@ -79,18 +81,22 @@ public class GhostAIController : NetworkBehaviour
 
                 Debug.Log("[GhostAI] Interaction complete, target abandoned");
 
-                _visitedObjects.Add(_currentTargetObject);
-                _currentTarget = null;
-                _currentTargetObject = null;
-                Debug.Log("[GhostAI] added obj to list");
+                if (!_visitedObjects.Contains(_currentTargetObject))
+                {
+                    _visitedObjects.Add(_currentTargetObject);
+                    _currentTarget = null;
+                    _currentTargetObject = null;
+
+                    Debug.Log("[GhostAI] added obj to list");
+                }
             }
             else
             {
-                if (_visitedObjects.Count > 0)
-                {
-                    Debug.Log("[GhostAI] clearing priority list");
-                    _visitedObjects.Clear();
-                }
+                //if (_visitedObjects.Count > 0)
+                //{
+                //    Debug.Log("[GhostAI] clearing priority list");
+                //    _visitedObjects.Clear();
+                //}
 
                 RoamRandomly();
                 yield return new WaitForSeconds(2f);
@@ -201,7 +207,7 @@ public class GhostAIController : NetworkBehaviour
 
     private IEnumerator AI_TargetHandling()
     {
-        if (_currentTarget != null && _currentTargetTag != "")
+        if (_currentTargetObject != null && _currentTargetTag != "")
         {
             switch (_currentTargetTag)
             {
@@ -222,12 +228,24 @@ public class GhostAIController : NetworkBehaviour
                     do
                     {
                         yield return new WaitForSeconds(1f);
+                        if (_currentTargetObject == null)
+                        {
+                            yield return null;
+                            break;
+                        }
                         distanceBetweenInteractable = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
                     }
                     while (distanceBetweenInteractable > interactionRadius);
 
                     Debug.Log("[GhostAI] near interactable");
+
+                    if (_currentTargetObject == null)
+                    {
+                        yield return null;
+                        break;
+                    }
+
                     if (_currentTargetObject.TryGetComponent(out Lamp lamp))
                     {
                         Debug.Log("[GhostAI] found lamp component");
@@ -241,6 +259,15 @@ public class GhostAIController : NetworkBehaviour
                         Debug.Log("[GhostAI] try disable lamp");
                         lamp.DisableLampServerRpc();
                     }
+
+                    else if (_currentTargetObject.TryGetComponent(out FenceGate gate))
+                    {
+                        Debug.Log("[GhostAI] found fence gate component");
+                        gate.ToggleGateServerRpc();
+
+                        yield return new WaitForSeconds(interactionWaitTime);
+                    }
+
                     break;
             }
         }
