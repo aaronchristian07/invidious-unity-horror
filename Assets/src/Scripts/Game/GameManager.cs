@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 public class GameManager : NetworkBehaviour
 {
     [SerializeField] private GameObject maleExorcistPrefab, femaleExorcistPrefab, kuntiPrefab, tuyulPrefab, wewePrefab;
+    [SerializeField] private GameObject[] AIPrefabs;
     private ItemSpawner spawner;
     private LobbySettings lobbySettings;
 
@@ -123,16 +124,17 @@ public class GameManager : NetworkBehaviour
         SpawnPlayerForClient(clientCompleted, false);
 
         int rng = Random.Range(1, 101);
-        int ghostCount = (rng <= 71) ? 1 : 2;
-        
-        //for (int i = 0; i < ghostCount; i++)
-        //{
-        //    GameObject prefab = PickGhost("Random");  // will add prefab for AI
-        //    Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
+        //int ghostCount = (rng <= 71) ? 1 : 2;
+        int ghostCount = 1;
 
-        //    GameObject ghostAI = Instantiate(prefab, spawnpoint, Quaternion.identity);
-        //    ghostAI.GetComponent<NetworkObject>().Spawn();
-        //}
+        for (int i = 0; i < ghostCount; i++)
+        {
+            GameObject prefab = AIPrefabs[0];
+            Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
+
+            GameObject ghostAI = Instantiate(prefab, spawnpoint, Quaternion.identity);
+            ghostAI.GetComponent<NetworkObject>().Spawn();
+        }
     }
 
     private void LoadMultiplayerGame(List<ulong> clientsCompleted)
