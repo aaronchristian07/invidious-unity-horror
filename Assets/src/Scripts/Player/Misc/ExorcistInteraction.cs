@@ -84,6 +84,7 @@ public class ExorcistInteraction : NetworkBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        Debug.Log("[exorcistinteraction] object entered");
         if (other.TryGetComponent(out Item item))
         {
             if (item != null && !items.Contains(item))
@@ -91,7 +92,6 @@ public class ExorcistInteraction : NetworkBehaviour
                 items.Add(item);
                 Debug.Log("[exorcistInteraction] added item " + items.Count);
             }
-            return;
         }
         else if (other.TryGetComponent(out IInteractable interactable))
         {
@@ -101,9 +101,8 @@ public class ExorcistInteraction : NetworkBehaviour
             {
                 if (interactable is Lamp _) return;
                 interactables.Add(interactable);
-                Debug.Log("[exorcistInteraction] added IInteractable");
+                Debug.Log("[exorcistInteraction] added interactable");
             }
-            return;
         }
         else
         {
@@ -115,15 +114,18 @@ public class ExorcistInteraction : NetworkBehaviour
                 if (!interactables.Contains(interactable1))
                 {
                     interactables.Add(interactable1);
-                    Debug.Log("[exorcistInteraction] added IInteractable");
+                    Debug.Log("[exorcistInteraction] added parent interactable");
                 }
             }
-            return;
+
+            Debug.Log("[exorcistinteraction] object entered unidentified");
         }
+        Debug.Log("[exorcistinteraction] interactables len: " + interactables.Count);
     }
 
     private void OnTriggerExit(Collider other)
     {
+        Debug.Log("[exorcistinteraction] object left");
         if (other.TryGetComponent(out Item item))
         {
             if (item != null && items.Contains(item))
@@ -137,7 +139,7 @@ public class ExorcistInteraction : NetworkBehaviour
             if (interactable != null && interactables.Contains(interactable))
             {
                 interactables.Remove(interactable);
-                Debug.Log("[exorcistInteraction] removed IInteractable");
+                Debug.Log("[exorcistInteraction] removed interactable");
             }
         }
         else
@@ -148,10 +150,12 @@ public class ExorcistInteraction : NetworkBehaviour
                 if (interactables.Contains(interactable1))
                 {
                     interactables.Remove(interactable1);
-                    Debug.Log("[exorcistInteraction] removed IInteractable");
+                    Debug.Log("[exorcistInteraction] removed parent interactable");
                 }
             }
+            Debug.Log("[exorcistinteraction] object left unidentified");
         }
+        Debug.Log("[exorcistinteraction] interactables len: " + interactables.Count);
     }
 
     public void PickupItem(InputAction.CallbackContext ctx)
@@ -262,26 +266,30 @@ public class ExorcistInteraction : NetworkBehaviour
             if (interactable != null)
             {
                 Debug.Log("[exorcistinteraction] interactable not null");
-                if (interactable is Component comp)
+                if (interactable is Door door)
                 {
-                    FenceGate gate = comp.GetComponentInParent<FenceGate>();
-                    if (gate != null)
-                    {
-                        Debug.Log("[exorcistinteraction] is gate");
-                        gate.ToggleGateServerRpc();
-                        return;
-                    }
-                }
-                else if (interactable is Door door)
-                {
-                    Debug.Log("[Door] interactable is door");
+                    Debug.Log("[exorcistinteraction] interactable is door");
                     door.ToggleDoorServerRpc();
                     return;
                 }
-                //if (IInteractable is Paper paper)
+                //else if (IInteractable is Paper paper)
                 //{
                 //    // ?
                 //}
+                else
+                {
+                    if (interactable is Component comp)
+                    {
+                        FenceGate gate = comp.GetComponentInParent<FenceGate>();
+                        if (gate != null)
+                        {
+                            Debug.Log("[exorcistinteraction] is gate");
+                            gate.ToggleGateServerRpc();
+                            return;
+                        }
+                    }
+                    Debug.Log("[exorcistinteraction] couldnt interact with interactable");
+                }
             }
         }
     }

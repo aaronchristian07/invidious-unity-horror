@@ -7,7 +7,7 @@ public class FenceGate : NetworkBehaviour, IInteractable
     [SerializeField] private Transform leftGatePivot, rightGatePivot;
     [SerializeField] private float leftOpenAngleOffset = -90f;
     [SerializeField] private float rightOpenAngleOffset = 90f;
-    [SerializeField] private float smoothSpeed = 1f;
+    [SerializeField] private float smoothSpeed = 4f;
 
     private NetworkVariable<bool> _isOpen = new NetworkVariable<bool>(false);
 
@@ -67,7 +67,7 @@ public class FenceGate : NetworkBehaviour, IInteractable
             if (rightGatePivot != null)
                 rightGatePivot.localRotation = Quaternion.Slerp(rightGatePivot.localRotation, rightTarget, step);
 
-            yield return null;
+            yield return new WaitForSeconds(step);
         }
 
         if (leftGatePivot != null) leftGatePivot.localRotation = leftTarget;

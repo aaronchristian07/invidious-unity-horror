@@ -6,7 +6,7 @@ public class Door : NetworkBehaviour, IInteractable
 {
     [SerializeField] private Transform doorPivot;
     [SerializeField] private float openAngleOffset = 90f;
-    [SerializeField] private float smoothSpeed = 1f;
+    [SerializeField] private float smoothSpeed = 4f;
 
     private NetworkVariable<bool> _isOpen = new NetworkVariable<bool>(false);
 
@@ -48,12 +48,13 @@ public class Door : NetworkBehaviour, IInteractable
         Debug.Log("[Door] animating");
         while (Quaternion.Angle(doorPivot.localRotation, targetRotation) > 0.1f)
         {
+            float step = Time.deltaTime * smoothSpeed;
             doorPivot.localRotation = Quaternion.Slerp(
                 doorPivot.localRotation,
                 targetRotation,
-                Time.deltaTime * smoothSpeed
+                step
             );
-            yield return null;
+            yield return new WaitForSeconds(step);
         }
         doorPivot.localRotation = targetRotation;
 

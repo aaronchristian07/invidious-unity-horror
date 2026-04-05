@@ -17,65 +17,64 @@ public class GhostInteraction : NetworkBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.TryGetComponent(out Item item))
+        Debug.Log("[ghostinteraction] object entered");
+        
+        if (other.TryGetComponent(out IInteractable interactable))
         {
-            if (item != null && !items.Contains(item))
-            {
-                items.Add(item);
-                Debug.Log("[ghostInteraction] added item");
-            }
-        }
-        else if (other.TryGetComponent(out IInteractable interactable))
-        {
+
+            Debug.Log("[ghostInteraction] got interactable");
             if (interactable != null && !interactables.Contains(interactable))
             {
                 //if (interactable is Paper _) return;
                 interactables.Add(interactable);
-                Debug.Log("[ghostInteraction] added IInteractable");
+                Debug.Log("[ghostInteraction] added interactable");
             }
         }
-
         else
-            Debug.Log("[ghostInteraction] object collided, but not IInteractable");
+        {
+            IInteractable interactable1 = other.GetComponentInParent<IInteractable>();
+            if (interactable1 != null)
+            {
+                Debug.Log("[ghostInteraction] got parent interactable");
+                //if (interactable is Paper _) return;
+                if (!interactables.Contains(interactable1))
+                {
+                    interactables.Add(interactable1);
+                    Debug.Log("[ghostInteraction] added parent interactable");
+                }
+            }
+
+            Debug.Log("[ghostinteraction] object entered unidentified");
+        }
+        Debug.Log("[ghostinteraction] interactables len: " + interactables.Count);
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.TryGetComponent(out Item item))
+        Debug.Log("[ghostinteraction] object left");
+        
+        if (other.TryGetComponent(out IInteractable interactable))
         {
-            if (item != null && items.Contains(item))
+            if (interactable != null && interactables.Contains(interactable))
             {
-                items.Remove(item);
-                Debug.Log("[ghostInteraction] removed item");
+                interactables.Remove(interactable);
+                Debug.Log("[ghostInteraction] removed interactable");
             }
         }
-        else if (other.TryGetComponent(out IInteractable IInteractable))
-        {
-            if (IInteractable != null && interactables.Contains(IInteractable))
-            {
-                interactables.Remove(IInteractable);
-                Debug.Log("[ghostInteraction] removed IInteractable");
-            }
-        }
-        //else if (other.TryGetComponent(out FenceGate gate))
-        //{
-        //    if (gate != null && gates.Contains(gate))
-        //    {
-        //        gates.Remove(gate);
-        //        Debug.Log("[ghostInteraction] removed gate");
-        //    }
-        //}
-        //else if (other.TryGetComponent(out Door door))
-        //{
-        //    if (door != null && doors.Contains(door))
-        //    {
-        //        doors.Remove(door);
-        //        Debug.Log("[ghostInteraction] removed door");
-        //    }
-        //}
-
         else
-            Debug.Log("[ghostInteraction] object left, but not item");
+        {
+            IInteractable interactable1 = other.GetComponentInParent<IInteractable>();
+            if (interactable1 != null)
+            {
+                if (interactables.Contains(interactable1))
+                {
+                    interactables.Remove(interactable1);
+                    Debug.Log("[ghostInteraction] removed parent interactable");
+                }
+            }
+            Debug.Log("[ghostinteraction] object left unidentified");
+        }
+        Debug.Log("[ghostinteraction] interactables len: " + interactables.Count);
     }
 
     public void Interact(InputAction.CallbackContext ctx)
