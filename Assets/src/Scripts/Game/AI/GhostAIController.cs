@@ -1,15 +1,17 @@
-using UnityEngine;
-using UnityEngine.AI;
-using Unity.Netcode;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Entities;
+using Unity.Netcode;
+using Unity.Transforms;
+using UnityEngine;
+using UnityEngine.AI;
 using static PhaseManager;
 
 public class GhostAIController : NetworkBehaviour
 {
     private float detectionRadius = 15f;
     private float roamRadius = 20f;
-    private float teleportChance = 0.05f;
+    private int teleportChance = 50;
     
     public float interactionWaitTime = 1.5f;
     private float interactionRadius = 5f;
@@ -28,6 +30,17 @@ public class GhostAIController : NetworkBehaviour
 
     [SerializeField] float distanceBetweenPlayer;
     [SerializeField] float distanceBetweenInteractable;
+    
+    private EntityManager entityManager;
+    private Entity _entity;
+    private UniversalMisc _misc;
+    private GhostSkillCooldownComponent _cd;
+
+    private RendererManager _rendererManager;
+
+    private ItemSpawner spawner;
+    private float _searchRadius = 10f;
+    private int _maxAttempts = 20;
 
     private List<GameObject> _visitedObjects = new List<GameObject>();
 
@@ -36,9 +49,51 @@ public class GhostAIController : NetworkBehaviour
     void Start()
     {
         _agent = GetComponent<NavMeshAgent>();
-
+        _rendererManager = GetComponent<RendererManager>();
+        
+        spawner = FindFirstObjectByType<ItemSpawner>();
+        if (spawner == null)
+        {
+            Debug.LogWarning("[GhostAI] awake spawner null");
+        }
+        
         if (IsServer)
         {
+            entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
+            _entity = entityManager.CreateEntity(
+                typeof(LocalTransform),
+                typeof(UniversalMisc),
+                typeof(GhostSkillCooldownComponent),
+                typeof(RendererManagerReference)
+            );
+            //entityManager.SetComponentData(_entity, new LocalTransform
+            //{
+            //    Position = new float3(spawnPos.x, spawnPos.y, spawnPos.z),
+            //    Rotation = Quaternion.identity,
+            //    Scale = 1f
+            //}
+            //);
+            entityManager.SetComponentData(_entity, new UniversalMisc
+            {
+                //Health = 3,
+                //MaxHealth = 3,
+                IsMoving = false,
+            });
+            entityManager.SetComponentData(_entity, new GhostSkillCooldownComponent
+            {
+                ScreamMax = 15f,
+                AppearMax = 20f,
+                TeleportMax = 20f,
+                AttackMax = 30f,
+                SpecialMax = 35f,
+                VisibilityDurationLeft = 0f,
+                IsCurrentlyVisible = false,
+            });
+            entityManager.SetComponentData(_entity, new RendererManagerReference
+            {
+                RendererManager = _rendererManager,
+            });
+
             StartCoroutine(AI_BrainLoop());
             StartCoroutine(StuckDetectionLoop());
             //StartCoroutine(AI_TargetHandling());
@@ -47,7 +102,23 @@ public class GhostAIController : NetworkBehaviour
             DisableWallCollision();
         }
     }
-    
+
+    private void Update()
+    {
+        if (_agent != null)
+        {
+            Debug.Log("[GhostAI] agent has path: " + _agent.hasPath);
+        }
+    }
+
+    private void ReadData()
+    {
+        if (_entity == Entity.Null || !entityManager.Exists(_entity)) return;
+
+        _misc = entityManager.GetComponentData<UniversalMisc>(_entity);
+        _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(_entity);
+    }
+
     private void DisableWallCollision()
     {
         int ghostLayer = LayerMask.NameToLayer("Ghost");
@@ -97,7 +168,8 @@ public class GhostAIController : NetworkBehaviour
                 //    Debug.Log("[GhostAI] clearing priority list");
                 //    _visitedObjects.Clear();
                 //}
-
+                _currentTarget = null;
+                _currentTargetTag = "";
                 RoamRandomly();
                 yield return new WaitForSeconds(2f);
             }
@@ -147,7 +219,7 @@ public class GhostAIController : NetworkBehaviour
             {
                 _currentTarget = _currentTargetObject.transform;
                 _currentTargetTag = "Interactable";
-                Debug.Log("[GhostAI] set dst to interactable"); 
+                Debug.Log("[GhostAI] set dst to Interactable"); 
                 return;
             }    
             
@@ -216,6 +288,11 @@ public class GhostAIController : NetworkBehaviour
                     do
                     {
                         yield return new WaitForSeconds(0.5f);
+                        if (_currentTargetObject == null)
+                        {
+                            yield return null;
+                            break;
+                        }
                         distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
                     }
@@ -223,7 +300,7 @@ public class GhostAIController : NetworkBehaviour
                     break;
 
                 case "Interactable":
-                    Debug.Log("[GhostAI] handling interactable");
+                    Debug.Log("[GhostAI] handling Interactable");
                     //float distanceBetweenInteractable;
                     do
                     {
@@ -238,7 +315,7 @@ public class GhostAIController : NetworkBehaviour
                     }
                     while (distanceBetweenInteractable > interactionRadius);
 
-                    Debug.Log("[GhostAI] near interactable");
+                    Debug.Log("[GhostAI] near Interactable");
 
                     if (_currentTargetObject == null)
                     {
@@ -271,7 +348,7 @@ public class GhostAIController : NetworkBehaviour
                     break;
             }
         }
-        yield return new WaitForSeconds(2);
+        //yield return new WaitForSeconds(2);
     }
 
     private IEnumerator StuckDetectionLoop()
@@ -311,15 +388,57 @@ public class GhostAIController : NetworkBehaviour
         {
             yield return new WaitForSeconds(5f);
 
-            if (_currentTarget == null && Random.value < teleportChance)
+            int chance = Random.Range(1, 101);
+            if (_currentTarget == null &&
+                chance <= teleportChance &&
+                (_currentTargetTag == "" || _currentTargetTag == "Interactable"))
             {
-                AITeleportTrigger();
+                //AITeleportTrigger();
+                Debug.Log("[GhostAI] gacha teleport success");
+                HandleTeleport();
             }
+        }
+    }
+
+    private void HandleTeleport()
+    {
+        ReadData();
+        if (_cd.CanTeleport)
+        {
+            AITeleportTrigger();
+            Debug.Log("[GhostAI] trigger teleport");
+        }
+        else
+        {
+            Debug.Log("[GhostAI] wanted to teleport but cannot");
         }
     }
 
     private void AITeleportTrigger()
     {
-
+        TeleportServerRpc();
     }
+
+    [ServerRpc]
+    private void TeleportServerRpc()
+    {
+        if (spawner == null)
+        {
+            Debug.LogWarning("[GhostAI] server tried to teleport but spawner null");
+            return;
+        }
+        Vector3 teleportTarget = spawner.GetRandomPointOnNavMesh(_searchRadius, _maxAttempts);
+        _cd.TeleportTimer = _cd.TeleportMax;
+        entityManager.SetComponentData(_entity, _cd);
+
+        Debug.Log("[GhostAI] teleporting to: " + teleportTarget);
+        _agent.Warp(teleportTarget);
+        //TeleportClientRpc(teleportTarget);
+    }
+
+    //[ClientRpc]
+    //private void TeleportClientRpc(Vector3 target)
+    //{
+    //    Debug.Log("[GhostAI] Client moved to: " + target);
+    //}
 }

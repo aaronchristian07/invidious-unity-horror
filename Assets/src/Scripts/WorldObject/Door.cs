@@ -7,6 +7,7 @@ public class Door : NetworkBehaviour, IInteractable
     [SerializeField] private Transform doorPivot;
     [SerializeField] private float openAngleOffset = 90f;
     [SerializeField] private float smoothSpeed = 4f;
+    [SerializeField] AudioSource _audioSource;
 
     private NetworkVariable<bool> _isOpen = new NetworkVariable<bool>(false);
 
@@ -66,5 +67,11 @@ public class Door : NetworkBehaviour, IInteractable
     {
         Debug.Log("[Door] set to: " + !_isOpen.Value);
         _isOpen.Value = !_isOpen.Value;
+    }
+
+    [ClientRpc]
+    private void PlaySoundClientRpc()
+    {
+        _audioSource.Play();
     }
 }

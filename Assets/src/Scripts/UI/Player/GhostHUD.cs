@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class GhostHUD : MonoBehaviour
 {
-    [SerializeField] private TextMeshProUGUI GhostNameLabel, TeleportCooldownLabel, ScreamCooldownLabel, AppearCooldownLabel, SpecialCooldownLabel,
+    [SerializeField] private TextMeshProUGUI GhostNameLabel, TeleportCooldownLabel, ScreamCooldownLabel, AppearCooldownLabel, SpecialCooldownLabel, AttackCooldownLabel,
         Q_interactLabel, F_interactLabel;
     [SerializeField] GameObject ControlLabels, AtackIconGroup;
     private EntityManager _entityManager;
@@ -12,8 +12,6 @@ public class GhostHUD : MonoBehaviour
 
     private GhostSkillCooldownComponent _cd;
     private ShowControls _sc;
-    //private Wewe _wewe;
-    //private Tuyul _tuyul;
 
     private IGhostController _ghostController;
 
@@ -141,6 +139,17 @@ public class GhostHUD : MonoBehaviour
                 SpecialCooldownLabel.text = cooldown.ToString();
             }
         }
+        if (AttackCooldownLabel != null)
+        {
+            int cooldown = (int)_cd.AttackTimer;
+            if (cooldown == 0)
+                AttackCooldownLabel.gameObject.SetActive(false);
+            else
+            {
+                AttackCooldownLabel.gameObject.SetActive(true);
+                AttackCooldownLabel.text = cooldown.ToString();
+            }
+        }
     }
 
     private void UpdateInteractLabels()
@@ -168,7 +177,7 @@ public class GhostHUD : MonoBehaviour
                 var kidnap = weweController.GetComponentInChildren<PickupExorcistHandler>();
                 if (kidnap != null)
                 {
-                    Q_interactLabel.gameObject.SetActive(kidnap.CanKidnap);
+                    Q_interactLabel.gameObject.SetActive(kidnap.CanKidnap());
                 }
             }
 
@@ -182,7 +191,7 @@ public class GhostHUD : MonoBehaviour
                 GhostInteraction interaction = controller.GetComponentInChildren<GhostInteraction>();
                 if (interaction != null)
                 {
-                    AtackIconGroup.SetActive(interaction.CanInteract());
+                    F_interactLabel.gameObject.SetActive(interaction.CanInteract());
                     Debug.Log("[ghostHUD] interaction not null, setting to: " + interaction.CanInteract());
                 }
             }

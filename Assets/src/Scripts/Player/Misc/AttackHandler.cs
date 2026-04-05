@@ -35,6 +35,7 @@ public class AttackHandler : MonoBehaviour
         {
             ExorcistController exorcist = targetsInRange[i];
             exorcist.DecrementHealthServerRpc(attackMultiplier);
+            Debug.Log($"[attackhandler] applying {attackMultiplier} to {exorcist}");
         }
     }
 }

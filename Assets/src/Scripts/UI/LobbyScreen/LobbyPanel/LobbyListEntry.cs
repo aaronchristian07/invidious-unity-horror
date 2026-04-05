@@ -10,10 +10,10 @@ public class LobbyListEntry : MonoBehaviour
 
     private LobbyManager lobbyManager;
 
-    private void Awake()
-    {
-        lobbyManager = GetComponent<LobbyManager>();
-    }
+    //private void Awake()
+    //{
+    //    lobbyManager = GetComponent<LobbyManager>();
+    //}
 
     public void Setup(Lobby lobby, LobbyManager manager)
     {
@@ -23,10 +23,19 @@ public class LobbyListEntry : MonoBehaviour
         lobbyId = lobby.Id;
 
         Debug.Log("lobby id " + lobbyId);
+
+        if (lobbyManager == null)
+        Debug.Log("[lobbylistentry] manager in setup is null");
     }
 
     public void JoinThisLobby()
     {
-        lobbyManager.JoinLobbyById(lobbyId);
+        if (lobbyManager == null)
+            Debug.LogWarning("[lobbylistentry] cant join. lobby manager null");
+        else
+        {
+            lobbyManager.JoinLobbyById(lobbyId);
+            Debug.Log("[lobbylistentry] lobby manager not null. joining");
+        }
     }
 }

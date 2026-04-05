@@ -124,12 +124,17 @@ public class GameManager : NetworkBehaviour
         SpawnPlayerForClient(clientCompleted, false);
 
         int rng = Random.Range(1, 101);
-        //int ghostCount = (rng <= 71) ? 1 : 2;
+        //int ghostCount = (rng <= 70) ? 1 : 2;
         int ghostCount = 1;
-
+        int usedIndex = -1;
         for (int i = 0; i < ghostCount; i++)
         {
-            GameObject prefab = AIPrefabs[0];
+            int randomIndex = usedIndex;
+            while (usedIndex == randomIndex)
+            {
+                randomIndex = Random.Range(0, 3);
+            }
+            GameObject prefab = AIPrefabs[randomIndex];
             Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
 
             GameObject ghostAI = Instantiate(prefab, spawnpoint, Quaternion.identity);

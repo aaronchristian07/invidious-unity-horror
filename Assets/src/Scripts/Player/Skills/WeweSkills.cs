@@ -33,28 +33,24 @@ public class WeweSkills : GhostSkills
             Debug.Log("is wewe");
             if (!IsOwner || !_cd.CanSpecial)
             {
-                if (!IsOwner) Debug.LogWarning("not owner");
-                if (!_cd.CanSpecial) Debug.LogWarning("on cooldown");
+                if (!IsOwner) Debug.LogWarning("[weweskills] not owner");
+                if (!_cd.CanSpecial) Debug.LogWarning("[weweskills] on cooldown");
                 return;
             }
 
             if (ctx.started)
             {
                 Wewe wewe = _entityManager.GetComponentData<Wewe>(_entity);
-                Debug.Log("Special triggered");
+                Debug.Log("[weweskills] Special triggered");
                 if (_pickupHandler != null && !wewe.IsHoldingExorcist)
                     _pickupHandler.ExecutePickup();
                 else
-                    Debug.LogWarning("Pickup handler null");
+                    Debug.LogWarning("[weweskills] Pickup handler null");
             }
             else
             {
-                Debug.LogWarning("not ctx started");
+                Debug.LogWarning("[weweskills] not ctx started");
             }
-        }
-        else
-        {
-            Debug.LogWarning("not wewe");
         }
     }
 }

@@ -480,6 +480,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     public void DecrementHealthServerRpc(int attackMultiplier)
     {
         if (!IsServer) return;
+        Debug.Log($"[exorcistcontroller] receiving {attackMultiplier} dmg");
         health.Value = Mathf.Max(0, health.Value - attackMultiplier);
     }
 

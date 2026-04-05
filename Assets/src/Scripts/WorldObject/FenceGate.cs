@@ -8,6 +8,7 @@ public class FenceGate : NetworkBehaviour, IInteractable
     [SerializeField] private float leftOpenAngleOffset = -90f;
     [SerializeField] private float rightOpenAngleOffset = 90f;
     [SerializeField] private float smoothSpeed = 4f;
+    [SerializeField] AudioSource _audioSource;
 
     private NetworkVariable<bool> _isOpen = new NetworkVariable<bool>(false);
 
@@ -78,5 +79,11 @@ public class FenceGate : NetworkBehaviour, IInteractable
     public void ToggleGateServerRpc()
     {
         _isOpen.Value = !_isOpen.Value;
+    }
+
+    [ClientRpc]
+    private void PlaySoundClientRpc()
+    {
+        _audioSource.Play();
     }
 }
