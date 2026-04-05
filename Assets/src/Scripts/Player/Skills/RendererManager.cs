@@ -12,7 +12,7 @@ public class RendererManager : NetworkBehaviour
         lights = GetComponentsInChildren<Light>(true);
     }
 
-    public void SetVisiblityFromSystem(bool value)
+    public void SetVisibilityFromSystem(bool value)
     {
         Debug.Log("[rendererManager] setting visiblity from system...");
         Controller controller = GetComponent<Controller>();

@@ -58,6 +58,19 @@ public class PhaseManager : NetworkBehaviour
         {
             PlayPhaseChangeSoundClientRpc();
             Debug.Log("[PhaseManager] DEMONLORD, current phase: " + CurrentPhase.Value.ToString() + " " + newPhase);
+            
+            GhostAIController[] ghostAIs = FindObjectsByType<GhostAIController>(FindObjectsSortMode.None);
+            if (ghostAIs != null && ghostAIs.Length > 0)
+            {
+                for (int i = 0; i < ghostAIs.Length; i++)
+                {
+                    ghostAIs[i].SignalPhaseChange();
+                }
+            }
+            else
+            {
+                Debug.Log($"[phasemanager] {ghostAIs == null} {ghostAIs.Length}");
+            }
         }
     }
 

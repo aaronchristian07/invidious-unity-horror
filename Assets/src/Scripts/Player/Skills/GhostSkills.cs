@@ -186,19 +186,19 @@ public abstract class GhostSkills : NetworkBehaviour
             {
                 if (ctx.started)
                     _attackMode = true;
-                _rendererManager.SetVisibility(true);
+                _rendererManager.SetVisibilityFromSystem(true);
             }
             //else
             //{
             //    _attackMode = false;
-            //    _rendererManager.SetVisibility(false);
+            //    _rendererManager.SetVisibilityFromystem(false);
             //}
         }
         else
         {
             _showAttack = false;
             _attackMode = false;
-            _rendererManager.SetVisibility(false);
+            _rendererManager.SetVisibilityFromSystem(false);
         }
     }
 }

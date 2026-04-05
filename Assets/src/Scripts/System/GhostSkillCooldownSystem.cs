@@ -35,7 +35,7 @@ public partial struct GhostSkillCooldownSystem : ISystem
 
                 if (rMan.RendererManager.Value != null)
                 {
-                    rMan.RendererManager.Value.SetVisiblityFromSystem(false);
+                    rMan.RendererManager.Value.SetVisibilityFromSystem(false);
                 }
             }
         }
