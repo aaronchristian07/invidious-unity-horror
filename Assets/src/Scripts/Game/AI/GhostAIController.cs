@@ -13,16 +13,17 @@ public class GhostAIController : NetworkBehaviour
     private float roamRadius = 20f;
     private int teleportChance = 50;
     private float disturbRadius = 10f;
-    private float attackRadius = 5;
+    private float attackModeRadius = 5f;
+    private float attackRadius = 2f;
+    protected int damage = 1;
+    private bool _disableAppearSkill = false;
 
-    private float interactionWaitTime = 1.5f;
     private float interactionRadius = 5f;
 
     private NavMeshAgent _agent;
     [SerializeField] private Transform _currentTarget;
     private GameObject _currentTargetObject;
     private int _maxExplored = 5;
-
     
     public float stuckCheckInterval = 3f;
     public float minimumStuckDistance = 0.5f;
@@ -32,7 +33,6 @@ public class GhostAIController : NetworkBehaviour
     
     private EntityManager entityManager;
     private Entity _entity;
-    private UniversalMisc _misc;
     private GhostSkillCooldownComponent _cd;
 
     [SerializeField] private AudioClip teleportSound, screamSound, attackSound;
@@ -83,7 +83,7 @@ public class GhostAIController : NetworkBehaviour
         _rendererManager.SetVisibility(newValue);
     }
 
-    void Start()
+    protected virtual void Start()
     {
         _agent = GetComponent<NavMeshAgent>();
         _audioSource = GetComponent<AudioSource>();
@@ -142,7 +142,6 @@ public class GhostAIController : NetworkBehaviour
     {
         if (_entity == Entity.Null || !entityManager.Exists(_entity)) return;
 
-        _misc = entityManager.GetComponentData<UniversalMisc>(_entity);
         _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(_entity);
     }
 
@@ -215,8 +214,9 @@ public class GhostAIController : NetworkBehaviour
                 //{
 
                 Debug.Log("[ghostAI} check if still walking to dst");
-                if (_currentTarget != null &&
-                    !_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance)
+                //if (_currentTarget != null &&
+                //    !_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance)
+                if (_currentTarget != null)
                 {
                     Debug.Log("[ghostAI} start target handling");
                     yield return StartCoroutine(AI_TargetHandling());
@@ -381,12 +381,25 @@ public class GhostAIController : NetworkBehaviour
                         distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
 
-                        if (distanceBetweenPlayer <= disturbRadius)
+                        if (CurrentPhase == GamePhase.Hunting)
                         {
-                            if (CurrentPhase == GamePhase.Hunting)
+                            if (distanceBetweenPlayer <= attackRadius)
+                            {
+                                if (!_isVisible.Value)  // if suddenly near player, give delay
+                                {
+                                    AttackMode(true);
+                                    yield return new WaitForSeconds(0.5f);
+                                }
                                 HandleAttack();
-                            else
-                                HandleDisturbSkills();
+                            }
+                            else if (distanceBetweenPlayer <= attackModeRadius)
+                                AttackMode(true);
+                            else AttackMode(false);
+                        }
+                        else if (distanceBetweenPlayer <= disturbRadius)
+                        {
+                            HandleDisturbSkills();
+                            AttackMode(false);
                         }
                     }
                     while (distanceBetweenPlayer <= detectionRadius);
@@ -540,11 +553,51 @@ public class GhostAIController : NetworkBehaviour
     //    Debug.Log("[GhostAI] Client moved to: " + target);
     //}
 
-    private void HandleAttack()
+    private void AttackMode(bool value)
     {
-
+        if (_cd.CanAttack)
+        {
+            SetIsVisibleServerRpc(value);
+            _disableAppearSkill = value;
+            Debug.Log("[GhostAI] enable attack mode");
+        }
+        else
+        {
+            Debug.Log("[GhostAI] cannot attack mode because cooldown");
+        }
     }
 
+    private void HandleAttack()
+    {
+        ReadData();
+
+        distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
+
+        if (_cd.CanAttack && distanceBetweenPlayer <= attackRadius && _currentTargetType == Target.Player)
+            TriggerAttack();
+        else
+        {
+            Debug.Log($"[GhostAI] failed to trigger attack {_cd.CanAttack} {distanceBetweenPlayer} {_currentTargetType}");
+        }
+    }
+
+    private void TriggerAttack()
+    {
+        Debug.Log("[GhostAI] triggered attack");
+        if (_currentTargetObject != null)
+        {
+            Debug.Log("[GhostAI] not null");
+            if (_currentTargetObject.TryGetComponent(out ExorcistController exorcistController))
+            {
+                exorcistController.DecrementHealthServerRpc(damage);
+                _cd.AttackTimer = _cd.AttackMax;
+                entityManager.SetComponentData(_entity, _cd);
+                Debug.Log("[GhostAI] applying 1 damage to exorcist");
+            }
+        }
+    }
+
+    private bool CanReallyAppear => _cd.CanAppear && !_disableAppearSkill;
     private void HandleDisturbSkills()
     {
         ReadData();

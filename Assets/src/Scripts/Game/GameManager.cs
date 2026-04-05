@@ -6,8 +6,10 @@ using UnityEngine.SceneManagement;
 
 public class GameManager : NetworkBehaviour
 {
+    public static GameManager Instance { get; private set; }
+
     [SerializeField] private GameObject maleExorcistPrefab, femaleExorcistPrefab, kuntiPrefab, tuyulPrefab, wewePrefab;
-    [SerializeField] private GameObject[] AIPrefabs;
+    [SerializeField] public GameObject[] AIPrefabs;
     private ItemSpawner spawner;
     private LobbySettings lobbySettings;
 
@@ -15,6 +17,13 @@ public class GameManager : NetworkBehaviour
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+
         exorcistSpawnpoint = new Vector3(27, 10, 39);
         spawner = GetComponent<ItemSpawner>();
         lobbySettings = FindFirstObjectByType<LobbySettings>();
@@ -132,7 +141,7 @@ public class GameManager : NetworkBehaviour
             int randomIndex = usedIndex;
             while (usedIndex == randomIndex)
             {
-                randomIndex = Random.Range(0, 3);
+                randomIndex = Random.Range(0, AIPrefabs.Length);
             }
             GameObject prefab = AIPrefabs[randomIndex];
             Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
