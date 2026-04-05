@@ -3,7 +3,6 @@ using UnityEngine;
 
 public class RendererManager : NetworkBehaviour
 {
-
     private Renderer[] renderers;
     private Light[] lights;
 
@@ -11,6 +10,30 @@ public class RendererManager : NetworkBehaviour
     {
         renderers = GetComponentsInChildren<Renderer>(true);
         lights = GetComponentsInChildren<Light>(true);
+    }
+
+    public void SetVisiblityFromSystem(bool value)
+    {
+        Debug.Log("[rendererManager] setting visiblity from system...");
+        Controller controller = GetComponent<Controller>();
+        if (controller != null)
+        {
+            Debug.Log("[rendererManager] setting visiblity from system - is controller");
+            if (controller is KuntiController kc) kc.SetIsVisibleServerRpc(value);
+            else if (controller is TuyulController tc) tc.SetIsVisibleServerRpc(value);
+            else if (controller is WeweController wc) wc.SetIsVisibleServerRpc(value);
+            else return;
+        }
+        else
+        {
+            Debug.Log("[rendererManager] setting visiblity from system - is NOT controller");
+            GhostAIController aIController = GetComponent<GhostAIController>();
+            if (aIController != null)
+            {
+                Debug.Log("[rendererManager] setting visiblity from system - is AI");
+                aIController.SetIsVisibleServerRpc(value);
+            }
+        }
     }
 
     public void SetVisibility(bool isVisible)

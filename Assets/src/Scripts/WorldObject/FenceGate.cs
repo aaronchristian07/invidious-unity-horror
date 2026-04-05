@@ -50,6 +50,7 @@ public class FenceGate : NetworkBehaviour, IInteractable
     private void OnGateStateChanged(bool previousValue, bool newValue)
     {
         if (_animationCoroutine != null) StopCoroutine(_animationCoroutine);
+        _audioSource.Play();
         _animationCoroutine = StartCoroutine(AnimateGate(newValue));
     }
 

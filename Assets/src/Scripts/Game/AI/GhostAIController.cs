@@ -12,6 +12,8 @@ public class GhostAIController : NetworkBehaviour
     private float detectionRadius = 15f;
     private float roamRadius = 20f;
     private int teleportChance = 50;
+    private float disturbRadius = 10f;
+    private float attackRadius = 5;
     
     public float interactionWaitTime = 1.5f;
     private float interactionRadius = 5f;
@@ -36,19 +38,40 @@ public class GhostAIController : NetworkBehaviour
     private UniversalMisc _misc;
     private GhostSkillCooldownComponent _cd;
 
+    [SerializeField] private AudioClip teleportSound, screamSound, attackSound;
+    private AudioSource _audioSource;
+    private const float volume = 0.8f;
     private RendererManager _rendererManager;
 
     private ItemSpawner spawner;
     private float _searchRadius = 10f;
     private int _maxAttempts = 20;
 
+    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(false);
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetIsVisibleServerRpc(bool value) => _isVisible.Value = value;
+
     private List<GameObject> _visitedObjects = new List<GameObject>();
 
     private GamePhase CurrentPhase => PhaseManager.Instance.GetCurrentPhase();
 
+    public override void OnNetworkSpawn()
+    {
+        _isVisible.OnValueChanged += OnVisibilityChanged;
+    }
+    public override void OnNetworkDespawn()
+    {
+        _isVisible.OnValueChanged -= OnVisibilityChanged;
+    }
+    private void OnVisibilityChanged(bool previousValue, bool newValue)
+    {
+        _rendererManager.SetVisibility(newValue);
+    }
+
     void Start()
     {
         _agent = GetComponent<NavMeshAgent>();
+        _audioSource = GetComponent<AudioSource>();
         _rendererManager = GetComponent<RendererManager>();
         
         spawner = FindFirstObjectByType<ItemSpawner>();
@@ -59,6 +82,8 @@ public class GhostAIController : NetworkBehaviour
         
         if (IsServer)
         {
+            _rendererManager.SetVisibility(_isVisible.Value);
+
             entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
             _entity = entityManager.CreateEntity(
                 typeof(LocalTransform),
@@ -154,7 +179,11 @@ public class GhostAIController : NetworkBehaviour
 
                 if (!_visitedObjects.Contains(_currentTargetObject))
                 {
-                    _visitedObjects.Add(_currentTargetObject);
+                    if (_currentTargetObject != null)
+                    {
+                        if (_currentTargetObject.TryGetComponent(out ExorcistController _)) { Debug.Log("[GhostAI] dont add player to list"); }
+                        else _visitedObjects.Add(_currentTargetObject);
+                    }
                     _currentTarget = null;
                     _currentTargetObject = null;
 
@@ -288,13 +317,15 @@ public class GhostAIController : NetworkBehaviour
                     do
                     {
                         yield return new WaitForSeconds(0.5f);
-                        if (_currentTargetObject == null)
-                        {
-                            yield return null;
-                            break;
-                        }
+                        if (_currentTargetObject == null) break;
+
                         distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
+
+                        if (distanceBetweenPlayer <= disturbRadius)
+                        {
+                            HandleDisturbSkills();
+                        }
                     }
                     while (distanceBetweenPlayer <= detectionRadius);
                     break;
@@ -376,7 +407,10 @@ public class GhostAIController : NetworkBehaviour
     private void AbandonTarget()
     {
         if (_currentTargetObject != null)
-            _visitedObjects.Add(_currentTargetObject);
+        {
+            if (_currentTargetObject.TryGetComponent(out ExorcistController _)) { Debug.Log("[GhostAI] abandon. dont add player to hashset"); }
+            else _visitedObjects.Add(_currentTargetObject);
+        }
 
         _currentTarget = null;
         _currentTargetObject = null;
@@ -402,6 +436,7 @@ public class GhostAIController : NetworkBehaviour
 
     private void HandleTeleport()
     {
+        return;
         ReadData();
         if (_cd.CanTeleport)
         {
@@ -441,4 +476,63 @@ public class GhostAIController : NetworkBehaviour
     //{
     //    Debug.Log("[GhostAI] Client moved to: " + target);
     //}
+    private void HandleDisturbSkills()
+    {
+        ReadData();
+
+        if (_cd.CanScream || _cd.CanAppear)
+        {
+            if (_cd.CanScream && _cd.CanAppear)
+            {
+                if (Random.value > 0.5f) TriggerScream();
+                else TriggerAppear();
+            }
+            else if (_cd.CanScream) TriggerScream();
+            else if (_cd.CanAppear) TriggerAppear();
+        }
+    }
+
+    private void TriggerScream()
+    {
+        Debug.Log("[GhostAI] triggering scream");
+        UseScream();
+    }
+
+    private void TriggerAppear()
+    {
+        Debug.Log("[GhostAI] triggering appear");
+        AppearServerRpc();
+    }
+
+    private void UseScream()
+    {
+        if (_audioSource == null)
+        {
+            Debug.LogWarning("[GhostAI] server tried to appaer but source null");
+            return;
+        }
+        
+        _audioSource.PlayOneShot(screamSound, volume);
+        _cd.ScreamTimer = _cd.ScreamMax;
+        entityManager.SetComponentData(_entity, _cd);
+
+        Debug.Log("[GhostAI] executed scream");
+    }
+
+    [ServerRpc]
+    private void AppearServerRpc()
+    {
+        //if (_rendererManager == null)
+        //{
+        //    Debug.LogWarning("[GhostAI] server tried to appear but renman null");
+        //    return;
+        //}
+
+        _isVisible.Value = true;
+        _cd.VisibilityDurationLeft = 1f;
+        _cd.AppearTimer = _cd.AppearMax;
+        entityManager.SetComponentData(_entity, _cd);
+
+        Debug.Log("[GhostAI] executed appear");
+    }
 }

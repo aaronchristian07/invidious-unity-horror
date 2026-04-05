@@ -64,3 +64,8 @@ public interface IGhostAudio
 }
 
 public interface IInteractable { };
+
+public interface IVisible
+{
+    public void SetIsVisible(bool value);
+}

@@ -33,7 +33,6 @@ public struct Holder : IComponentData
     public bool IsHoldingItem;
 }
 
-
 public struct Exorcist : IComponentData, INetworkSerializeByMemcpy
 {
     public bool IsCrouching;
@@ -100,4 +99,3 @@ public struct ShowControls : IComponentData
 {
     public bool RequestShowControls;
 }
-

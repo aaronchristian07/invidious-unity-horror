@@ -39,6 +39,7 @@ public class Door : NetworkBehaviour, IInteractable
     private void OndoorStateChanged(bool previousValue, bool newValue)
     {
         if (_animationCoroutine != null) StopCoroutine(_animationCoroutine);
+        _audioSource.Play();
         _animationCoroutine = StartCoroutine(AnimateDoor(newValue));
     }
 

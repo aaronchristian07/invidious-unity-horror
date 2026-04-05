@@ -1,5 +1,6 @@
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -22,6 +23,9 @@ public class KuntiController : Controller, IGhostController, IFlier
     private bool _startedFlying, _isInWater;
     private int _waterVolumeCount;
 
+    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(false);
+
+
     protected override void Awake()
     {
         base.Awake();
@@ -36,6 +40,8 @@ public class KuntiController : Controller, IGhostController, IFlier
 
     public override void OnNetworkSpawn()
     {
+        _isVisible.OnValueChanged += OnVisibilityChanged;
+
         Vector3 spawnPos = new Vector3(26f, 10f, 38f);
         transform.position = spawnPos;
 
@@ -122,12 +128,21 @@ public class KuntiController : Controller, IGhostController, IFlier
         }
     }
 
+    public override void OnNetworkDespawn()
+    {
+        _isVisible.OnValueChanged -= OnVisibilityChanged;
+    }
+    private void OnVisibilityChanged(bool previousValue, bool newValue)
+    {
+        _rendererManager.SetVisibility(newValue);
+    }
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetIsVisibleServerRpc(bool value) => _isVisible.Value = value;
+
     private void Start()
     {
         if (IsServer || IsOwner)
-        {
-            _rendererManager.SetVisibility(false);
-        }
+            _rendererManager.SetVisibility(_isVisible.Value);
     }
 
     protected override void Update()

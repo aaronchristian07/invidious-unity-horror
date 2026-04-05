@@ -18,6 +18,8 @@ public class WeweController : Controller, IGhostController, IHolder
     private bool _isInWater;
     private int _waterVolumeCount;
 
+    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(false);
+
     protected override void Awake()
     {
         base.Awake();
@@ -32,6 +34,8 @@ public class WeweController : Controller, IGhostController, IHolder
 
     public override void OnNetworkSpawn()
     {
+        _isVisible.OnValueChanged += OnVisibilityChanged;
+
         Vector3 spawnPos = new Vector3(26f, 10f, 38f);
         transform.position = spawnPos;
 
@@ -124,9 +128,21 @@ public class WeweController : Controller, IGhostController, IHolder
         }
     }
 
+    public override void OnNetworkDespawn()
+    {
+        _isVisible.OnValueChanged -= OnVisibilityChanged;
+    }
+    private void OnVisibilityChanged(bool previousValue, bool newValue)
+    {
+        _rendererManager.SetVisibility(newValue);
+    }
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetIsVisibleServerRpc(bool value) => _isVisible.Value = value;
+
     private void Start()
     {
-        _rendererManager.SetVisibility(false);
+        if (IsServer || IsOwner)
+            _rendererManager.SetVisibility(_isVisible.Value);
     }
 
     protected override void Update()
