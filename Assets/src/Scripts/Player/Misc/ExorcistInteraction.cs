@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro.EditorUtilities;
 using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
@@ -304,6 +305,11 @@ public class ExorcistInteraction : NetworkBehaviour
 
         ReadData();
         _healer.HasMedkit = IsHoldingMedkit();
+        if (_healer.OriginExorcist == null)
+        {
+            Debug.Log("[healinput] origin was null. setting one now");
+            _healer.OriginExorcist = _exoController;
+        }
 
         if (ctx.started)
         {
@@ -353,7 +359,6 @@ public class ExorcistInteraction : NetworkBehaviour
             if (netObj.TryGetComponent(out Medkit medkit))
             {
                 _inventory.RemoveHeldItem();
-                //_inventory.SetEmptyHand();
                 _holder.IsHoldingItem = false;
 
                 netObj.Despawn(true);
