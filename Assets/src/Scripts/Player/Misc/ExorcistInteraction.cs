@@ -14,10 +14,12 @@ public class ExorcistInteraction : NetworkBehaviour
     private EntityManager _entityManager;
     private Entity _entity;
     private Exorcist _exorcist;
+    private Healer _healer;
     private Holder _holder;
 
     [SerializeField] private List<Item> items;
     [SerializeField] private List<IInteractable> interactables;
+    [SerializeField] private List<ExorcistController> exorcists;
     //[SerializeField] private List<Door> doors;
     //[SerializeField] private List<FenceGate> gates;
 
@@ -41,6 +43,7 @@ public class ExorcistInteraction : NetworkBehaviour
 
         items = new List<Item>();
         interactables = new List<IInteractable>();
+        exorcists = new List<ExorcistController>();
     }
 
     void Update()
@@ -77,6 +80,7 @@ public class ExorcistInteraction : NetworkBehaviour
         }
 
         _exorcist = _entityManager.GetComponentData<Exorcist>(_entity);
+        _healer = _entityManager.GetComponentData<Healer>(_entity);
         _holder = _entityManager.GetComponentData<Holder>(_entity);
     }
 
@@ -85,6 +89,11 @@ public class ExorcistInteraction : NetworkBehaviour
     private void OnTriggerEnter(Collider other)
     {
         Debug.Log("[exorcistinteraction] object entered");
+        if (other.gameObject == this.gameObject)
+        {
+            Debug.LogWarning("[exorcistinteraction] cannot enter self");
+        }
+
         if (other.TryGetComponent(out Item item))
         {
             if (item != null && !items.Contains(item))
@@ -102,6 +111,16 @@ public class ExorcistInteraction : NetworkBehaviour
                 if (interactable is Lamp _) return;
                 interactables.Add(interactable);
                 Debug.Log("[exorcistInteraction] added interactable");
+            }
+        }
+        else if (other.TryGetComponent(out ExorcistController exorcist))
+        {
+
+            Debug.Log("[exorcistInteraction] got exorcist");
+            if (exorcist != null && !exorcists.Contains(exorcist))
+            {
+                exorcists.Add(exorcist);
+                Debug.Log("[exorcistInteraction] added exorcist");
             }
         }
         else
@@ -250,6 +269,93 @@ public class ExorcistInteraction : NetworkBehaviour
     private void UpdateStatesRpc(bool value)
     {
         _exoController.SetHoldingItem(value);
+
+        _healer.HasMedkit = value && IsHoldingMedkit();
+        _exoController.SetHasMedkit(_healer.HasMedkit);
+    }
+
+    private bool IsHoldingMedkit()
+    {
+        ulong id = _inventory.GetHeldItem();
+        if (id == 0) return false;
+        return NetworkManager.SpawnManager.SpawnedObjects[id].GetComponent<Medkit>() != null;
+    }
+
+    public void OnHealInput(InputAction.CallbackContext ctx)
+    {
+        if (!IsOwner) return;
+
+        ReadData();
+
+        if (ctx.started)
+        {
+            Debug.Log($"[HealInput] Key Pressed. Phase: {ctx.phase}");
+
+            ExorcistController exorcistToHeal = FindExorcistToHeal();
+
+            if (exorcistToHeal == null)
+            {
+                exorcistToHeal = _exoController;
+                Debug.Log("[HealInput] No target found nearby. Targeting SELF.");
+            }
+            else
+            {
+                Debug.Log($"[HealInput] Target found: {exorcistToHeal.gameObject.name}");
+            }
+
+            if (exorcistToHeal.GetHealth < exorcistToHeal.GetMaxHealth)
+            {
+                _healer.IsHealing = true;
+                _healer.ExorcistToHeal = exorcistToHeal;
+                Debug.Log($"[HealInput] Starting Heal Timer. Target HP: {exorcistToHeal.GetHealth}/{exorcistToHeal.GetMaxHealth}");
+            }
+            else
+            {
+                Debug.LogWarning($"[HealInput] Heal aborted: Target {exorcistToHeal.gameObject.name} is already at MAX health.");
+            }
+        }
+        else if (ctx.canceled)
+        {
+            Debug.Log("[HealInput] Key Released. Resetting Heal state and timer.");
+            _healer.IsHealing = false;
+            _healer.ExorcistToHeal = null;
+        }
+
+        _entityManager.SetComponentData(_entity, _healer);
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void DestroyHeldMedkitServerRpc()
+    {
+        ulong itemNetObjId = _inventory.GetHeldItem();
+        if (itemNetObjId == 0) return;
+
+        if (NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(itemNetObjId, out var netObj))
+        {
+            if (netObj.TryGetComponent(out Medkit medkit))
+            {
+                _inventory.RemoveHeldItem();
+                //_inventory.SetEmptyHand();
+                _holder.IsHoldingItem = false;
+
+                netObj.Despawn(true);
+
+                UpdateStatesRpc(false);
+
+                Debug.Log("[Heal] Medkit consumed and destroyed.");
+            }
+        }
+    }
+
+    private ExorcistController FindExorcistToHeal()
+    {
+        if (exorcists.Count == 0) return null;
+        for (int i = exorcists.Count - 1; i >= 0; i--)
+        {
+            if (exorcists[i].GetHealth < exorcists[i].GetMaxHealth) return exorcists[i];
+        }
+
+        return null;
     }
 
     public void Interact(InputAction.CallbackContext ctx)

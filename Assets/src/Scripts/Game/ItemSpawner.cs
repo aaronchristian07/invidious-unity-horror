@@ -7,7 +7,7 @@ public class ItemSpawner : NetworkBehaviour
 {
     [SerializeField] private List<GameObject> itemPrefabs;
     [SerializeField] public List<GameObject> Spawnpoints;
-    [SerializeField] private GameObject paperPrefab;
+    [SerializeField] private GameObject paperPrefab, medkitPrefab;
 
     private float spawnRadius = 10f;
     private int maxAttemptPerItem = 20;
@@ -49,6 +49,7 @@ public class ItemSpawner : NetworkBehaviour
     LobbySettings lobbySettings;
 
     private const int paperCount = 9;
+    private const int medkitCount = 4;
 
     private void Awake()
     {
@@ -74,7 +75,6 @@ public class ItemSpawner : NetworkBehaviour
         List<int> realBanishmentItemIndexes = GenerateRandomUniqueList(banishmentItemIndexes, 3 * ghostCount);
         Debug.Log($"[Spawner] Real Banishment Indices (Ritual): {string.Join(", ", realBanishmentItemIndexes)}");
 
-        // --- ITEM SPAWNING ---
         for (int i = 0; i < numberOfItems; i++)
         {
             Vector3 randomNavPoint = GetRandomPointOnNavMesh();
@@ -115,7 +115,6 @@ public class ItemSpawner : NetworkBehaviour
             }
         }
 
-        // --- PAPER SPAWNING ---
         Debug.Log($"[Spawner] Starting Paper Spawning. Expecting {paperCount} papers.");
 
         for (int i = 0; i < paperCount; i++)
@@ -156,6 +155,30 @@ public class ItemSpawner : NetworkBehaviour
         }
 
         Debug.Log("[Spawner] SpawnItems process completed successfully.");
+
+        for (int i = 0; i < medkitCount; i++)
+        {
+            Vector3 randomNavPoint = GetRandomPointOnNavMesh();
+
+            if (randomNavPoint != Vector3.zero)
+            {
+                GameObject spawnedItem = Instantiate(medkitPrefab, randomNavPoint + Vector3.up * 0.4f, Quaternion.identity);
+
+                NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
+                if (netObj != null)
+                {
+                    netObj.Spawn(true);
+                }
+                else
+                {
+                    Debug.LogError($"[Spawner] CRITICAL: Item Prefab {medkitPrefab.name} is missing a NetworkObject!");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[Spawner] Medkit {i} failed to find a NavMesh point.");
+            }
+        }
     }
 
     private Vector3 GetRandomPointOnNavMesh()

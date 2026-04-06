@@ -13,10 +13,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private NetworkVariable<int> health = new NetworkVariable<int>();
     private const int _maxHealth = 3;
 
+    private ExorcistInteraction _interaction;
     private ExorcistInventory _inventory;
     private ExorcistAudio _exoAudio;
     
     private Exorcist _exorcist;
+    private Healer _healer;
     private Holder _holder;
     private Climber _climber;
     private Swimmer _swimmer;
@@ -24,13 +26,17 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     [SerializeField] private bool _isBeingHeld;
     public bool GetIsHoldingItem() => _holder.IsHoldingItem;
-    
+    public int GetHealth => health.Value;
+    public int GetMaxHealth => _maxHealth;
+
     public void SetSlownessMultiplier(float value) => SlownessMultiplier = value;
 
     protected override void Awake()
     {
         base.Awake();
         exorcistAnimator = GetComponent<ExorcistAnimator>();
+        _interaction = GetComponentInChildren<ExorcistInteraction>();
+        if (_interaction == null) Debug.LogWarning("[exorcistcontroller] interaction null");
         _inventory = GetComponent<ExorcistInventory>();
         _exoAudio = GetComponent<ExorcistAudio>();
     }
@@ -57,6 +63,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 typeof(LocalTransform),
                 typeof(UniversalMisc),
                 typeof(Exorcist),
+                typeof(Healer),
                 typeof(Holder),
                 typeof(Climber),
                 typeof(Swimmer),
@@ -71,8 +78,6 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             );
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
-                //Health = 3,
-                //MaxHealth = 3,
                 IsMoving = false,
             });
             entityManager.SetComponentData(PlayerEntity, new Exorcist
@@ -80,8 +85,19 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
                 IsCrouching = false,
                 IsSprinting = false,
                 IsBeingHeld = false,
+                
                 ExorcistController = this,
             });
+            entityManager.SetComponentData(PlayerEntity, new Healer
+            {
+                IsHealing = false,
+                HealTimer = 0f,
+                HasMedkit = false,
+
+                OriginExorcist = this,
+                ExorcistToHeal = null,
+            });
+
             entityManager.SetComponentData(PlayerEntity, new Holder
             {
                 IsHoldingItem = false,
@@ -101,7 +117,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             });
             entityManager.SetComponentData(PlayerEntity, new ShowControls
             {
-                RequestShowControls = false
+                RequestShowControls = false,
             });
 
             ReadData();
@@ -188,6 +204,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
         entityManager.SetComponentData(PlayerEntity, _misc);
         entityManager.SetComponentData(PlayerEntity, _exorcist);
+        entityManager.SetComponentData(PlayerEntity, _healer);
         entityManager.SetComponentData(PlayerEntity, _holder);
         entityManager.SetComponentData(PlayerEntity, _climber);
         entityManager.SetComponentData(PlayerEntity, _swimmer);
@@ -451,6 +468,12 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         if (IsOwner && input != null)
             input.enabled = value;
     }
+
+    public void SetHasMedkit(bool value)
+    {
+        _healer.HasMedkit = value;
+        UpdateData();
+    }
     
     public void Swim(InputAction.CallbackContext ctx)
     {
@@ -464,17 +487,49 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
 
     public void ApplyDamageFromFall(int amount)
     {
-        health.Value -= amount;
-        health.Value = Mathf.Max(0, health.Value);
-        UpdateData();
+        ApplyDamageServerRpc(amount);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    public void IncrementHealthServerRpc()
+    private void ApplyDamageServerRpc(int amount)
     {
-        health.Value = Mathf.Min(_maxHealth, health.Value + 1);
-        _exoAudio.PlayHeal();
+        int temp = health.Value;
+        temp -= amount;
+        health.Value = Mathf.Max(0, temp);
+        UpdateData();
     }
+
+    //[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    [ServerRpc]
+    public void ApplyHealServerRpc()
+    {
+        if (!IsServer) return;
+
+        health.Value += 1;
+        Debug.Log($"[Heal] Player healed for 1. New Health: {health.Value}");
+        
+        //ulong itemNetObjId = _inventory.GetHeldItem();
+        //if (itemNetObjId == 0) return;
+
+        //if (NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(itemNetObjId, out var netObj))
+        //{
+        //    if (netObj.TryGetComponent(out Medkit medkit))
+        //    {
+
+        //        _inventory.RemoveHeldItem();
+
+        //        _holder.IsHoldingItem = false;
+        //        UpdateData();
+
+        //        netObj.Despawn(true);
+
+        //        Debug.Log("[Heal] Medkit consumed and destroyed.");
+        //    }
+        //}
+    }
+
+    public void RequestDestroyMedktit() => _interaction.DestroyHeldMedkitServerRpc();
+    
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void DecrementHealthServerRpc(int attackMultiplier)
@@ -483,7 +538,4 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         Debug.Log($"[exorcistcontroller] receiving {attackMultiplier} dmg");
         health.Value = Mathf.Max(0, health.Value - attackMultiplier);
     }
-
-    public int GetHealth => health.Value;
-    public int GetMaxHealth => _maxHealth;
 }

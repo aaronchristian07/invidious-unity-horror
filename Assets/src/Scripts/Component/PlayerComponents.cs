@@ -38,7 +38,18 @@ public struct Exorcist : IComponentData, INetworkSerializeByMemcpy
     public bool IsCrouching;
     public bool IsSprinting;
     public bool IsBeingHeld;
+
     public UnityObjectRef<ExorcistController> ExorcistController;
+}
+
+public struct Healer : IComponentData
+{
+    public bool IsHealing;
+    public float HealTimer;
+    public bool HasMedkit;
+
+    public UnityObjectRef<ExorcistController> OriginExorcist;
+    public UnityObjectRef<ExorcistController> ExorcistToHeal;
 }
 
 public struct GhostSkillCooldownComponent : IComponentData
