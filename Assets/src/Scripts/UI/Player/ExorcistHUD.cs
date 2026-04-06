@@ -5,26 +5,27 @@ using UnityEngine.UI;
 
 public class ExorcistHUD : MonoBehaviour
 {
-    [SerializeField] private Slider healthSlider, breathSlider;
+    [SerializeField] private Slider healthSlider, breathSlider, healSlider;
     [SerializeField] private CanvasGroup breathCanvasGroup;
     [SerializeField] private RawImage blood;
-    [SerializeField] private GameObject ControlLabels;
+    [SerializeField] private GameObject ControlLabels, HealContainer;
     [SerializeField] private TextMeshProUGUI R_interactLabel, F_interactLabel;
 
 
     private EntityManager _entityManager;
     private Entity _entity;
     private ShowControls _sc;
+    private Healer _healer;
 
     private ExorcistController _exoController;
+    //private ExorcistInteraction _exoInteraction;
 
-    UniversalMisc _misc;
     Swimmer _swimmer;
 
 
     private void Awake()
     {
-        _exoController = GetComponent<ExorcistController>();
+        //_exoController = GetComponent<ExorcistController>();
         _entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
     }
 
@@ -50,15 +51,15 @@ public class ExorcistHUD : MonoBehaviour
         ReadData();
         UpdateBars();
         UpdateInteractLabels();
-        HandleShowBlood();
+        HandleShow();
         SetControlsVisibility();
     }
 
     private void ReadData()
     {
-        _misc = _entityManager.GetComponentData<UniversalMisc>(_entity);
         _swimmer = _entityManager.GetComponentData<Swimmer>(_entity);
         _sc = _entityManager.GetComponentData<ShowControls>(_entity);
+        _healer = _entityManager.GetComponentData<Healer>(_entity);
     }
 
     private void InitializePlayerLink()
@@ -82,6 +83,8 @@ public class ExorcistHUD : MonoBehaviour
             if (p.IsOwner)
             {
                 _exoController = p;
+                //_exoInteraction = _exoController.GetComponentInChildren<ExorcistInteraction>();
+                //if (_exoInteraction == null) Debug.LogWarning("[ExorcistHUD] interaction null on findlocalplayer");
                 break;
             }
         }
@@ -106,6 +109,12 @@ public class ExorcistHUD : MonoBehaviour
                 breathCanvasGroup.alpha = Mathf.MoveTowards(breathCanvasGroup.alpha, opacity, Time.deltaTime * 2f);
             }
         }
+
+        if (healSlider != null)
+        {
+            healSlider.maxValue = 4f;
+            healSlider.value = Mathf.Lerp(healSlider.value, _healer.HealTimer, Time.deltaTime * 5f);
+        }
     }
 
     private void UpdateInteractLabels()
@@ -129,7 +138,12 @@ public class ExorcistHUD : MonoBehaviour
         }
     }
 
-    public void HandleShowBlood() => blood.enabled = (Health != MaxHealth);
+    private void HandleShow()
+    {
+        blood.enabled = (Health != MaxHealth);
+        //HealContainer.SetActive(_healer.ExorcistToHeal != null);
+        HealContainer.SetActive(_healer.HasMedkit && Health < MaxHealth);
+    }
     private int Health => _exoController.GetHealth;
     private int MaxHealth => _exoController.GetMaxHealth;
     public void SetControlsVisibility() => ControlLabels.SetActive(_sc.RequestShowControls);

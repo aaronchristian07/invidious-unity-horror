@@ -25,7 +25,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
     private LocalTransform localTransform;
 
     [SerializeField] private bool _isBeingHeld;
-    public bool GetIsHoldingItem() => _holder.IsHoldingItem;
+    public bool IsHoldingItem => _holder.IsHoldingItem;
     public int GetHealth => health.Value;
     public int GetMaxHealth => _maxHealth;
 

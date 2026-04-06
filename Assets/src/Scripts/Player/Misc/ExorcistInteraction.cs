@@ -28,7 +28,19 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         ReadData();
         Debug.Log($"[exorcistinteraction] {gameObject.name} cantakeitem: {items.Count > 0} && {!_exorcist.IsBeingHeld} && {!_holder.IsHoldingItem}");
-        return items.Count > 0 && !_exorcist.IsBeingHeld && !_holder.IsHoldingItem;
+        //return items.Count > 0 && !_exorcist.IsBeingHeld && !_holder.IsHoldingItem;
+        return items.Count > 0 && !_exorcist.IsBeingHeld && !_holder.IsHoldingItem && ItemsCanBeTaken();
+    }
+
+    private bool ItemsCanBeTaken()
+    {
+        for (int i = 0; i < items.Count; i++)
+        {
+            // at least one
+            if (!items[i].IsHeld && !items[0].IsOnPlate)
+                return true;
+        }
+        return false;
     }
 
     public bool CanInteract() => interactables.Count > 0;
@@ -209,7 +221,7 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[netObjId];
         Item item = netObj.GetComponent<Item>();
-        if (item != null && !item.GetIsHeld())
+        if (item != null && !item.IsHeld)
         {
             Debug.Log("attempt pick up " + item.gameObject.name);
             bool success = _inventory.HoldItem(netObjId);
@@ -287,7 +299,6 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         ulong id = _inventory.GetHeldItem();
         if (id == 0) return false;
-        //return NetworkManager.SpawnManager.SpawnedObjects[id].GetComponent<Medkit>() != null;
         try
         {
             Medkit heldMedkit = NetworkManager.SpawnManager.SpawnedObjects[id].GetComponent<Medkit>();
@@ -395,7 +406,13 @@ public class ExorcistInteraction : NetworkBehaviour
             if (interactable != null)
             {
                 Debug.Log("[exorcistinteraction] interactable not null");
-                if (interactable is Door door)
+                if (interactable is Plate plate)
+                {
+                    Debug.Log("[exorcistinteraction] interactable is plate");
+                    plate.Interact(_exoController, _inventory);
+                    return;
+                }
+                else if (interactable is Door door)
                 {
                     Debug.Log("[exorcistinteraction] interactable is door");
                     door.ToggleDoorServerRpc();
@@ -403,8 +420,9 @@ public class ExorcistInteraction : NetworkBehaviour
                 }
                 else if (interactable is Paper paper)
                 {
-                    paper.TogglePaper();
                     Debug.Log("[exorcistinteraction] interactable is paper");
+                    paper.TogglePaper();
+                    return;
                 }
                 else
                 {

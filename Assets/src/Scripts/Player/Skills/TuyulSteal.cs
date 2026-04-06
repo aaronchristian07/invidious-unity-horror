@@ -67,7 +67,7 @@ public class TuyulSteal : NetworkBehaviour
         if (other.TryGetComponent(out ExorcistController exorcist))
         {
             ExorcistInventory inventory = exorcist.GetComponent<ExorcistInventory>();
-            if (inventory != null && exorcist.GetIsHoldingItem())
+            if (inventory != null && exorcist.IsHoldingItem)
             {
                 Item item = inventory.GetHeldItemComponent();
                 if (item != null && !items.Contains(item))
@@ -142,7 +142,7 @@ public class TuyulSteal : NetworkBehaviour
     {
         NetworkObject netObj = NetworkManager.SpawnManager.SpawnedObjects[netObjId];
         Item item = netObj.GetComponent<Item>();
-        if (item != null && item.GetIsHeld())
+        if (item != null && item.IsHeld)
         {
             Debug.Log("[tuyulsteal] attempt pick up " + item.gameObject.name);
             //bool success = _inventory.HoldItem(netObjId);
@@ -173,7 +173,7 @@ public class TuyulSteal : NetworkBehaviour
         }
         else
         {
-            Debug.Log("[tuyulsteal] failed to steal. item state " + item.GetIsHeld());
+            Debug.Log("[tuyulsteal] failed to steal. item state " + item.IsHeld);
         }
     }
 

@@ -5,6 +5,7 @@ using UnityEngine.AI;
 public class Item : NetworkBehaviour
 {
     private NetworkVariable<bool> isHeld = new NetworkVariable<bool>();
+    private NetworkVariable<bool> isOnPlate = new NetworkVariable<bool>();
 
     Rigidbody _rb;
     BoxCollider _collider;
@@ -21,7 +22,10 @@ public class Item : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         if (IsServer)
+        {
             isHeld.Value = false;
+            isOnPlate.Value = false;
+        }
     }
 
     private void Start()
@@ -29,7 +33,8 @@ public class Item : NetworkBehaviour
         relativePosition = new Vector3(0.214f, 0.674f, 0.165f);
     }
 
-    public bool GetIsHeld() => isHeld.Value;
+    public bool IsHeld => isHeld.Value;
+    public bool IsOnPlate => isOnPlate.Value;
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetIsHeldServerRpc(bool value)
