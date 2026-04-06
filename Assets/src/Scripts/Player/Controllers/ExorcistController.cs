@@ -145,6 +145,7 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
             thirdPersonCamera.gameObject.SetActive(false);
         }
     }
+
     public override void OnNetworkDespawn()
     {
         health.OnValueChanged -= HandleHealthChanged;
@@ -499,13 +500,15 @@ public class ExorcistController : Controller, IExtraMover, IClimber, IHolder, IS
         UpdateData();
     }
 
-    //[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    [ServerRpc]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    //[ServerRpc]
     public void ApplyHealServerRpc()
     {
         if (!IsServer) return;
 
-        health.Value += 1;
+        int temp = health.Value;
+        temp++;
+        health.Value = Mathf.Min(3, temp);
         Debug.Log($"[Heal] Player healed for 1. New Health: {health.Value}");
         
         //ulong itemNetObjId = _inventory.GetHeldItem();

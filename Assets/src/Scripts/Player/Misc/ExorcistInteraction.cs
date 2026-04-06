@@ -190,6 +190,13 @@ public class ExorcistInteraction : NetworkBehaviour
             if (items.Count > 0)
             {
                 NetworkObject netObj = items[^1].GetComponent<NetworkObject>();
+                bool isMedkit = netObj.GetComponent<Medkit>() != null;
+
+                ReadData();
+                _healer.HasMedkit = isMedkit;
+
+                _entityManager.SetComponentData(_entity, _healer);
+
                 PickupItemServerRpc(netObj.NetworkObjectId);
                 Debug.Log("detect");
             }
@@ -270,6 +277,7 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         _exoController.SetHoldingItem(value);
 
+        Debug.Log($"[healinput] holding item: {value} / holding medkit: {IsHoldingMedkit()}");
         _healer.HasMedkit = value && IsHoldingMedkit();
         _exoController.SetHasMedkit(_healer.HasMedkit);
     }
@@ -278,7 +286,16 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         ulong id = _inventory.GetHeldItem();
         if (id == 0) return false;
-        return NetworkManager.SpawnManager.SpawnedObjects[id].GetComponent<Medkit>() != null;
+        //return NetworkManager.SpawnManager.SpawnedObjects[id].GetComponent<Medkit>() != null;
+        try
+        {
+            Medkit heldMedkit = NetworkManager.SpawnManager.SpawnedObjects[id].GetComponent<Medkit>();
+            return heldMedkit != null;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public void OnHealInput(InputAction.CallbackContext ctx)
@@ -286,6 +303,7 @@ public class ExorcistInteraction : NetworkBehaviour
         if (!IsOwner) return;
 
         ReadData();
+        _healer.HasMedkit = IsHoldingMedkit();
 
         if (ctx.started)
         {

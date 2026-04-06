@@ -9,6 +9,8 @@ public partial struct ExorcistHealSystem : ISystem
 
         foreach (var healer in SystemAPI.Query<RefRW<Healer>>())
         {
+            Debug.Log($"[ECS] Healing: {healer.ValueRO.IsHealing}. HasMedkit: {healer.ValueRO.HasMedkit}");
+            
             if (healer.ValueRO.IsHealing && healer.ValueRO.HasMedkit)
             {
                 healer.ValueRW.HealTimer += deltaTime;
@@ -18,7 +20,7 @@ public partial struct ExorcistHealSystem : ISystem
                     if (healer.ValueRO.ExorcistToHeal.Value != null)
                     {
                         healer.ValueRO.ExorcistToHeal.Value.ApplyHealServerRpc();
-                        healer.ValueRO.ExorcistToHeal.Value.RequestDestroyMedktit();
+                        healer.ValueRO.OriginExorcist.Value.RequestDestroyMedktit();
                     }
 
                     healer.ValueRW.HealTimer = 0;
