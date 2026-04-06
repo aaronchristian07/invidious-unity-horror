@@ -272,10 +272,11 @@ public class ExorcistInteraction : NetworkBehaviour
                     door.ToggleDoorServerRpc();
                     return;
                 }
-                //else if (IInteractable is Paper paper)
-                //{
-                //    // ?
-                //}
+                else if (interactable is Paper paper)
+                {
+                    paper.TogglePaper();
+                    Debug.Log("[exorcistinteraction] interactable is paper");
+                }
                 else
                 {
                     if (interactable is Component comp)

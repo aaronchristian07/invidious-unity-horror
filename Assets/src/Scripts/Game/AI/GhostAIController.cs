@@ -44,7 +44,7 @@ public class GhostAIController : NetworkBehaviour
     private float _searchRadius = 10f;
     private int _maxAttempts = 20;
 
-    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(true);
+    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(false);
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetIsVisibleServerRpc(bool value) => _isVisible.Value = value;
 
@@ -555,7 +555,7 @@ public class GhostAIController : NetworkBehaviour
 
     private void AttackMode(bool value)
     {
-        if (_cd.CanAttack)
+        if (_cd.CanAttack || !value)
         {
             SetIsVisibleServerRpc(value);
             _disableAppearSkill = value;
@@ -592,6 +592,7 @@ public class GhostAIController : NetworkBehaviour
                 exorcistController.DecrementHealthServerRpc(damage);
                 _cd.AttackTimer = _cd.AttackMax;
                 entityManager.SetComponentData(_entity, _cd);
+                AttackMode(false);
                 Debug.Log("[GhostAI] applying 1 damage to exorcist");
             }
         }

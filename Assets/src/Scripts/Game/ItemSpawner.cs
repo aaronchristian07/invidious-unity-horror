@@ -7,31 +7,96 @@ public class ItemSpawner : NetworkBehaviour
 {
     [SerializeField] private List<GameObject> itemPrefabs;
     [SerializeField] public List<GameObject> Spawnpoints;
+    [SerializeField] private GameObject paperPrefab;
 
     private float spawnRadius = 10f;
     private int maxAttemptPerItem = 20;
-    private int numberOfItems;
+    private int numberOfItems, variants;
 
-    public override void OnNetworkSpawn()
+    //public List<string> ItemNames = new List<string>
+    //{
+    //    "Garam", "Bamboo", "Besi", "Jarum", "Garlic", "Mirror",
+    //    "Lidi", "Gunting", "Paku", "Kelereng", "Knife", "Ikan",
+    //    "Banana Leaf", "Kelor Leaf"
+    //};
+
+    public Dictionary<string, string> banishmentItems = new Dictionary<string, string>()
     {
-        if (!IsServer) return;
+        { "Bamboo", "The hollow green shoot traps the spirit." },
+        { "Banana Leaf", "A large leaf that can cover it." },
+        { "Ikan", "Something that reminds it of the sea." },
+        { "Garlic", "The pungent smell drives it away." },
+        { "Besi", "Cold iron chains bears its rage." },
+        { "Kelor Leaf", "A bitter leaf that repels it." },
+        { "Knife", "A sharp blade to fend it off." },
+        { "Lidi", "A broom of sticks sweeps the spirit away." },
+        { "Kelereng", "Shiny orbs that distract the spirit." },
+        { "Mirror", "It fears its own reflection." },
+        { "Paku", "Nails to bind the spirit to the earth." },
+        { "Jarum", "It's scared of pointy items." },
+        { "Garam", "White grains from the sea it burns." },
+        { "Gunting", "Their rags it cuts." },
+    };
 
-        numberOfItems = Random.Range(5, 11);  // 5-10
-        Debug.Log("Spawn:" + numberOfItems);
+    //public override void OnNetworkSpawn()
+    //{
+    //    if (!IsServer) return;
+
+    //    numberOfItems = Random.Range(5, 11);  // 5-10
+    //    Debug.Log("Spawn:" + numberOfItems);
+    //}
+
+    LobbySettings lobbySettings;
+
+    private const int paperCount = 9;
+
+    private void Awake()
+    {
+        lobbySettings = FindFirstObjectByType<LobbySettings>();
     }
+
+    private int ghostCount => lobbySettings.GetGhostCount();
 
     public void SpawnItems()
     {
         if (!IsServer) return;
 
+        Debug.Log($"[Spawner] Starting SpawnItems. GhostCount: {ghostCount}, PaperCount: {paperCount}");
+
+        variants = Random.Range(4, 7) + ghostCount;
+        numberOfItems = variants + Random.Range(1 * ghostCount, variants);
+
+        Debug.Log($"[Spawner] Calculated Variants: {variants}, Total Items to Spawn: {numberOfItems}");
+
+        List<int> banishmentItemIndexes = GenerateRandomUniqueList(0, 13, variants);
+        Debug.Log($"[Spawner] Banishment Indices (Pool): {string.Join(", ", banishmentItemIndexes)}");
+
+        List<int> realBanishmentItemIndexes = GenerateRandomUniqueList(banishmentItemIndexes, 3 * ghostCount);
+        Debug.Log($"[Spawner] Real Banishment Indices (Ritual): {string.Join(", ", realBanishmentItemIndexes)}");
+
+        // --- ITEM SPAWNING ---
         for (int i = 0; i < numberOfItems; i++)
         {
             Vector3 randomNavPoint = GetRandomPointOnNavMesh();
 
             if (randomNavPoint != Vector3.zero)
             {
-                GameObject prefabToSpawn = itemPrefabs[Random.Range(0, itemPrefabs.Count)];
-                
+                GameObject prefabToSpawn;
+                int chosenIndex;
+
+                if (i < variants)
+                {
+                    chosenIndex = banishmentItemIndexes[i];
+                    prefabToSpawn = itemPrefabs[chosenIndex];
+                }
+                else
+                {
+                    chosenIndex = banishmentItemIndexes[Random.Range(0, variants)];
+                    prefabToSpawn = itemPrefabs[chosenIndex];
+                }
+
+                Debug.Log($"[Spawner] Spawning Item {i}: Index {chosenIndex} (Prefab: {prefabToSpawn.name})");
+
                 GameObject spawnedItem = Instantiate(prefabToSpawn, randomNavPoint + Vector3.up * 0.4f, Quaternion.identity);
 
                 NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
@@ -41,10 +106,56 @@ public class ItemSpawner : NetworkBehaviour
                 }
                 else
                 {
-                    Debug.LogError("no net obj");
+                    Debug.LogError($"[Spawner] CRITICAL: Item Prefab {prefabToSpawn.name} is missing a NetworkObject!");
                 }
             }
+            else
+            {
+                Debug.LogWarning($"[Spawner] Item {i} failed to find a NavMesh point.");
+            }
         }
+
+        // --- PAPER SPAWNING ---
+        Debug.Log($"[Spawner] Starting Paper Spawning. Expecting {paperCount} papers.");
+
+        for (int i = 0; i < paperCount; i++)
+        {
+            Vector3 randomNavPoint = GetRandomPointOnNavMesh();
+            if (randomNavPoint != Vector3.zero)
+            {
+                GameObject paperObject = Instantiate(paperPrefab, randomNavPoint + Vector3.up * 0.4f, Quaternion.identity);
+                NetworkObject netObj = paperObject.GetComponent<NetworkObject>();
+
+                if (netObj != null)
+                {
+                    netObj.Spawn(true);
+                    Paper paperComponent = netObj.GetComponent<Paper>();
+
+                    if (paperComponent != null)
+                    {
+                        int ritualListSize = realBanishmentItemIndexes.Count;
+                        int assignedIndex = realBanishmentItemIndexes[i % ritualListSize];
+
+                        Debug.Log($"[Spawner] Paper {i} assigned Ritual Index: {assignedIndex} (Modulo result: {i % ritualListSize})");
+                        paperComponent.SetPaperIndex(assignedIndex);
+                    }
+                    else
+                    {
+                        Debug.LogError("[Spawner] Paper Prefab is missing the 'Paper' script component!");
+                    }
+                }
+                else
+                {
+                    Debug.LogError("[Spawner] Paper Prefab is missing a NetworkObject!");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[Spawner] Paper {i} failed to find a NavMesh point.");
+            }
+        }
+
+        Debug.Log("[Spawner] SpawnItems process completed successfully.");
     }
 
     private Vector3 GetRandomPointOnNavMesh()
@@ -79,5 +190,28 @@ public class ItemSpawner : NetworkBehaviour
 
         Debug.LogWarning("cant find navmesh location - public itemSpawner");
         return Vector3.zero;
+    }
+
+    private List<int> GenerateRandomUniqueList(int lb, int ub, int count) {
+        List<int> generatedList = new List<int>();
+        while (generatedList.Count < count)
+        {
+            int random = Random.Range(lb, ub + 1);
+            if (generatedList.Count == 0 || !generatedList.Contains(random))
+                generatedList.Add(random);
+        }
+        return generatedList;
+    }
+
+    private List<int> GenerateRandomUniqueList(List<int> list, int count) {
+        List<int> generatedList = new List<int>();
+        int len = list.Count;
+        while (generatedList.Count < count)
+        {
+            int random = list[Random.Range(0, len)];
+            if (generatedList.Count == 0 || !generatedList.Contains(random))
+                generatedList.Add(random);
+        }
+        return generatedList;
     }
 }

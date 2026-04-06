@@ -133,8 +133,8 @@ public class GameManager : NetworkBehaviour
         SpawnPlayerForClient(clientCompleted, false);
 
         int rng = Random.Range(1, 101);
-        //int ghostCount = (rng <= 70) ? 1 : 2;
-        int ghostCount = 1;
+        int ghostCount = (rng <= 70) ? 1 : 2;
+        //int ghostCount = 1;
         int usedIndex = -1;
         for (int i = 0; i < ghostCount; i++)
         {
