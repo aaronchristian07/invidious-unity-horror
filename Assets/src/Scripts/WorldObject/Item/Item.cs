@@ -43,13 +43,22 @@ public class Item : NetworkBehaviour
         isHeld.Value = value;
     }
 
-    public void OnPickedUp(NetworkObject netObj)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetIsOnPlateServerRpc(bool value)
     {
-        transform.SetParent(netObj.transform);
+        if (!IsServer) return;
+        isOnPlate.Value = value;
+    }
+
+    public void OnPickedUp(NetworkObject parentNetObj)
+    {
+        transform.SetParent(parentNetObj.transform);
         transform.localPosition = relativePosition;
         transform.localRotation = Quaternion.identity;
 
-        isHeld.Value = true;
+        //isHeld.Value = true;
+        SetIsHeldServerRpc(true);
+        SetIsOnPlateServerRpc(false);
 
         SyncPhysics(true);
     }
@@ -58,7 +67,9 @@ public class Item : NetworkBehaviour
     {
         transform.SetParent(null);
 
-        isHeld.Value = false;
+        //isHeld.Value = false;
+        SetIsHeldServerRpc(false);
+        SetIsOnPlateServerRpc(false);
 
         SyncPhysics(false);
     }
@@ -92,6 +103,7 @@ public class Item : NetworkBehaviour
     [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Everyone)]
     private void UpdatePhysicsRpc(bool isHeld)
     {
+        Debug.Log($"[item] Updating physics: kinematic:{isHeld}, gravity:{!isHeld}, collider:{!isHeld}");
         _rb.isKinematic = isHeld;
         _rb.useGravity = !isHeld;
         _collider.enabled = !isHeld;

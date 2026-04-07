@@ -90,6 +90,18 @@ public class GhostInteraction : NetworkBehaviour
             IInteractable interactable = interactables[^1];
             if (interactable != null)
             {
+                for (int i = interactables.Count - 1; i >= 0; i--)
+                {
+                    if (interactables[i] != null && interactables[i] is Plate plate)
+                    {
+                        if (plate.IsFilled)
+                        {
+                            Debug.Log("[ghostinteraction] ghost send disturb");
+                            plate.DisturbItem();
+                        }
+                    }
+                }
+
                 if (interactable is FenceGate gate)
                 {
                     gate.ToggleGateServerRpc();
@@ -102,6 +114,10 @@ public class GhostInteraction : NetworkBehaviour
                 {
                     if (lamp.Shining) lamp.DisableLampServerRpc();
                 }
+                //else if (interactable is Plate plate)
+                //{
+                //    if (plate.IsFilled)
+                //}
             }
         }
     }

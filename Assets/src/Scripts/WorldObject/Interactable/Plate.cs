@@ -10,8 +10,7 @@ public class Plate : NetworkBehaviour, IInteractable
     public Item GetHeldItem()
     {
         if (!IsFilled) return null;
-        if (NetworkManager.SpawnManager.SpawnedObjects
-            .TryGetValue(_heldItemNetObjId.Value, out NetworkObject netObj))
+        if (NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(_heldItemNetObjId.Value, out NetworkObject netObj))
         {
             return netObj.GetComponent<Item>();
         }
@@ -52,8 +51,15 @@ public class Plate : NetworkBehaviour, IInteractable
         }
 
         _heldItemNetObjId.Value = itemNetObjId;
+        Debug.Log("[plate] placed item. curr id: " + _heldItemNetObjId.Value + " " + IsFilled);
 
-        AttachItemClientRpc(itemNetObjId);
+        itemNetObj.transform.SetParent(transform);
+        itemNetObj.transform.localPosition = Vector3.zero + Vector3.up * 0.25f;
+        itemNetObj.transform.localRotation = Quaternion.identity;
+        
+        item.SyncPhysics(true);
+        item.SetIsHeldServerRpc(false);
+        item.SetIsOnPlateServerRpc(true);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -63,6 +69,7 @@ public class Plate : NetworkBehaviour, IInteractable
         ulong itemNetObjId = _heldItemNetObjId.Value;
 
         _heldItemNetObjId.Value = ulong.MaxValue;
+        Debug.Log("[plate] taken item. curr id: " + _heldItemNetObjId.Value + " " + IsFilled);
 
         if (NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(
             exorcistNetObjId, out NetworkObject exorcistNetObj))
@@ -72,62 +79,37 @@ public class Plate : NetworkBehaviour, IInteractable
 
             ExorcistController exorcist = exorcistNetObj.GetComponent<ExorcistController>();
             exorcist.SetHoldingItem(true);
+
+            if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(itemNetObjId, out NetworkObject itemNetObj)) return;
+            
+            Item item = itemNetObj.GetComponent<Item>();
+            item.OnPickedUp(exorcistNetObj);
         }
-
-        AttachItemToExorcistClientRpc(itemNetObjId, exorcistNetObjId);
     }
-
-    [ClientRpc]
-    private void AttachItemClientRpc(ulong itemNetObjId)
-    {
-        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(
-            itemNetObjId, out NetworkObject itemNetObj)) return;
-
-        itemNetObj.transform.SetParent(transform);
-        itemNetObj.transform.localPosition = Vector3.zero;
-        itemNetObj.transform.localRotation = Quaternion.identity;
-
-        Item item = itemNetObj.GetComponent<Item>();
-        item.SyncPhysics(true);
-    }
-
-    [ClientRpc]
-    private void AttachItemToExorcistClientRpc(ulong itemNetObjId, ulong exorcistNetObjId)
-    {
-        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(itemNetObjId, out NetworkObject itemNetObj)) return;
-        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(exorcistNetObjId, out NetworkObject exorcistNetObj)) return;
-
-        itemNetObj.transform.SetParent(exorcistNetObj.transform);
-        itemNetObj.transform.localPosition = Vector3.zero;
-        itemNetObj.transform.localRotation = Quaternion.identity;
-
-        Item item = itemNetObj.GetComponent<Item>();
-        item.SyncPhysics(true);
-    }
-
     public void DisturbItem()
     {
-        if (!IsServer || !IsFilled) return;
+        //if (!IsServer || !IsFilled) return;
+        Debug.Log($"[plate] received distrub req {_heldItemNetObjId.Value} {IsFilled}");
+        if (!IsFilled) return;
+        Debug.Log("[plate] sending server req");
         DisturbItemServerRpc();
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void DisturbItemServerRpc()
     {
+        Debug.Log("[plate] server received distrub req");
         if (!IsFilled) return;
         ulong itemNetObjId = _heldItemNetObjId.Value;
         _heldItemNetObjId.Value = ulong.MaxValue;
-        DetachItemClientRpc(itemNetObjId);
-    }
+        //DetachItemClientRpc(itemNetObjId);
+        Debug.Log("[plate] is filled");
+        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(itemNetObjId, out NetworkObject itemNetObj)) return;
 
-    [ClientRpc]
-    private void DetachItemClientRpc(ulong itemNetObjId)
-    {
-        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(
-            itemNetObjId, out NetworkObject itemNetObj)) return;
-
+        Debug.Log("[plate] found net obj of item");
         itemNetObj.transform.SetParent(null);
         Item item = itemNetObj.GetComponent<Item>();
         item.SyncPhysics(false);
+        item.SetIsOnPlateServerRpc(false);
     }
 }
