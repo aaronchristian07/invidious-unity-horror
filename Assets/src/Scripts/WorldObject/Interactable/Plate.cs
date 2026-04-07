@@ -24,7 +24,19 @@ public class Plate : NetworkBehaviour, IInteractable
         if (isHoldingItem && !IsFilled)
         {
             ulong heldItemId = inventory.GetHeldItem();
-            PlaceItemServerRpc(heldItemId, exorcist.GetComponent<NetworkObject>().NetworkObjectId);
+
+            if (NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(heldItemId, out NetworkObject heldItemObj))
+            {
+                if (heldItemObj.GetComponent<Medkit>())
+                {
+                    Debug.LogWarning("[Plate] cannot place medkit");
+                    return;
+                }
+                else
+                {
+                    PlaceItemServerRpc(heldItemId, exorcist.GetComponent<NetworkObject>().NetworkObjectId);
+                }
+            }
         }
         else if (!isHoldingItem && IsFilled)
         {

@@ -196,8 +196,12 @@ public class ExorcistInteraction : NetworkBehaviour
     {
         if (!IsOwner || Health <= 1 || _exorcist.IsBeingHeld)
         {
+            Debug.Log("[exorcistinteraction] cannot pickup");
             if (!IsOwner)
                 Debug.Log("not owner cant pick up");
+            if (Health <= 1) Debug.Log("[exorcistinteraction] healtah below 1");
+            if (_exorcist.IsBeingHeld) Debug.Log("[exorcistinteraction] being held");
+
             return;
         }
         if (ctx.started)
@@ -217,9 +221,13 @@ public class ExorcistInteraction : NetworkBehaviour
                 _healer.HasMedkit = isMedkit;
 
                 _entityManager.SetComponentData(_entity, _healer);
-
+                Debug.Log("[exorcistinteraction] sending serverrpc pickup");
                 PickupItemServerRpc(netObj.NetworkObjectId);
                 Debug.Log("detect");
+            }
+            else
+            {
+                Debug.Log("[exorcistinteraction] no items in list");
             }
         }
     }
@@ -235,12 +243,20 @@ public class ExorcistInteraction : NetworkBehaviour
             bool success = _inventory.HoldItem(netObjId);
             if (success)
             {
+                Debug.Log("success pick up " + item.gameObject.name);
                 item.OnPickedUp(PlayerNetworkObject);
                 UpdateStatesRpc(true);
-                Debug.Log("success pick up " + item.gameObject.name);
             }
-
-            Debug.Log("actual detection");
+            else
+            {
+                Debug.Log("[exorcistinteraction] failed to hold item");
+            }
+        }
+        else
+        {
+            Debug.Log("[exorcistinteraction] server denied pickup");
+            if (item == null) Debug.Log("[exorcistinteraction] item null");
+            if (item.IsHeld) Debug.Log("[exorcistinteraction] is held");
         }
     }
 

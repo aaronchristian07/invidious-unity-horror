@@ -166,7 +166,12 @@ public class TuyulSteal : NetworkBehaviour
             int index = items.IndexOf(item);
 
             if (index < items.Count && items[index] != null && index >= 0)
-                exorcists[index].SetHoldingItemServerRpc(false);
+            {
+                ExorcistController exorcist = exorcists[index];
+                exorcist.SetHoldingItemServerRpc(false);
+                if (exorcist.TryGetComponent(out ExorcistInventory inventory))
+                    inventory.RemoveHeldItem();
+            }
             Debug.Log("[tuyulsteal] pickup at index: " + index);
 
             Debug.Log("[tuyulsteal] success pick up " + item.gameObject.name);

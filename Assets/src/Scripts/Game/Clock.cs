@@ -50,7 +50,7 @@ public class Clock : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         _clockMultiplier = 30f;
-        lastMinuteSlider.maxValue = 60f;
+        lastMinuteSlider.maxValue = 1f;
         phaseManager = FindFirstObjectByType<PhaseManager>();
     }
 
@@ -58,8 +58,9 @@ public class Clock : NetworkBehaviour
     {
         if (IsServer)
         {
+            float dt = Time.deltaTime;
             if (_totalInGameSeconds.Value <= fiveAM && _daysPassed >= 1 ||
-                _daysPassed == 0) _totalInGameSeconds.Value += Time.deltaTime * _clockMultiplier;
+                _daysPassed == 0) _totalInGameSeconds.Value += dt * _clockMultiplier;
 
             if (_totalInGameSeconds.Value >= 86400f)
             {
@@ -79,8 +80,10 @@ public class Clock : NetworkBehaviour
             
             if (_totalInGameSeconds.Value >= 16200f && _daysPassed >= 1)
             {
-                if (!lastMinuteContainer.activeSelf) lastMinuteContainer.SetActive(true);
-                lastMinuteSlider.value = _totalInGameSeconds.Value - 16200f;
+                //if (!lastMinuteContainer.activeSelf) lastMinuteContainer.SetActive(true);
+                if (!lastMinuteContainer.activeSelf) BroadcastLastMinuteDisplayClientRpc();
+                float progress = (_totalInGameSeconds.Value - 16200f) / (18000f - 16200f);
+                BroadcastLastMinuteClientRpc(progress);
             }
 
             if (_totalInGameSeconds.Value >= fiveAM && _daysPassed >= 1 && !_gameEndTriggered)
@@ -93,6 +96,12 @@ public class Clock : NetworkBehaviour
         CalculateDisplayTime();
         UpdateUI();
     }
+
+    [ClientRpc]
+    private void BroadcastLastMinuteClientRpc(float progress) => lastMinuteSlider.value = progress;
+    [ClientRpc]
+    private void BroadcastLastMinuteDisplayClientRpc() => lastMinuteContainer.SetActive(true);
+
 
     private void CalculateDisplayTime()
     {

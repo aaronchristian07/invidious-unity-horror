@@ -58,7 +58,7 @@ public class RitualManager : NetworkBehaviour
         if (_ritualActive.Value && !_ritualComplete.Value)
         {
             _ritualTimer.Value += Time.deltaTime;
-            ritualProgressSlider.value = _ritualTimer.Value;
+            BroadcastRitualDurationClientRpc(_ritualTimer.Value);
 
             if (_ritualTimer.Value >= ritualDuration)
             {
@@ -74,6 +74,13 @@ public class RitualManager : NetworkBehaviour
             CheckPlates();
         }
     }
+
+    [ClientRpc]
+    private void BroadcastRitualDurationClientRpc(float value)
+    {
+        ritualProgressSlider.value = value;
+    }
+
 
     public void CheckPlates()
     {
@@ -136,7 +143,7 @@ public class RitualManager : NetworkBehaviour
         _ritualActive.Value = false;
         Debug.Log("[RitualManager] time expired. ghosts win.");
         GameEndClientRpc(false);
-        resultLabel.text = "Failed";
+        BroadcastRitualResultClientRpc(false);
     }
 
     private void OnPlateDisturbed()
@@ -181,6 +188,15 @@ public class RitualManager : NetworkBehaviour
     {
         Debug.Log("[RitualManager] game ended. exorcists win: " + exorcistsWin);
         endGamePopup.SetActive(true);
-        resultLabel.text = "Success";
+        BroadcastRitualResultClientRpc(true);
+    }
+
+    [ClientRpc]
+    private void BroadcastRitualResultClientRpc(bool result)
+    {
+        if (result)
+            resultLabel.text = "Success";
+        else
+            resultLabel.text = "Failed";
     }
 }
