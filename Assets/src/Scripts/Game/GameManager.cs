@@ -15,6 +15,15 @@ public class GameManager : NetworkBehaviour
 
     private Vector3 exorcistSpawnpoint;
 
+    public Dictionary<string, string> GhostAliases = new Dictionary<string, string>()
+    {
+        { "Kunti", "The Wailing Woman" },
+        { "Tuyul", "The Scheming Child" },
+        { "Wewe", "The Unfigured Giant" },
+    };
+
+    public List<int> GhostIndexes { get; private set; }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -25,6 +34,7 @@ public class GameManager : NetworkBehaviour
         Instance = this;
 
         exorcistSpawnpoint = new Vector3(27, 10, 39);
+
         spawner = GetComponent<ItemSpawner>();
         lobbySettings = FindFirstObjectByType<LobbySettings>();
     }
@@ -115,12 +125,15 @@ public class GameManager : NetworkBehaviour
                 return PickGhost(randomGhost);
             case "Kunti":
                 Debug.Log("Got kunti");
+                GhostIndexes.Add(0);
                 return kuntiPrefab;
             case "Tuyul":
                 Debug.Log("Got tuyul");
+                GhostIndexes.Add(1);
                 return tuyulPrefab;
             case "Wewe":
                 Debug.Log("Got wewe");
+                GhostIndexes.Add(2);
                 return wewePrefab;
             default:
                 Debug.Log("Got random");
@@ -134,16 +147,13 @@ public class GameManager : NetworkBehaviour
 
         int rng = Random.Range(1, 101);
         int ghostCount = (rng <= 70) ? 1 : 2;
-        //int ghostCount = 1;
-        int usedIndex = -1;
+        
+        GhostIndexes = new List<int>();
+        GhostIndexes = GenerateRandomUniqueList(0, 2, ghostCount);
         for (int i = 0; i < ghostCount; i++)
         {
-            int randomIndex = usedIndex;
-            while (usedIndex == randomIndex)
-            {
-                randomIndex = Random.Range(0, AIPrefabs.Length);
-            }
-            GameObject prefab = AIPrefabs[randomIndex];
+            Debug.Log("[gamemanager] spawning ghost of index: " + GhostIndexes[i] + " " + AIPrefabs.Length);
+            GameObject prefab = AIPrefabs[GhostIndexes[i]];
             Vector3 spawnpoint = spawner.GetRandomPointOnNavMesh(20f, 20);
 
             GameObject ghostAI = Instantiate(prefab, spawnpoint, Quaternion.identity);
@@ -153,6 +163,7 @@ public class GameManager : NetworkBehaviour
 
     private void LoadMultiplayerGame(List<ulong> clientsCompleted)
     {
+        GhostIndexes = new List<int>();
         int ghostCount = lobbySettings.GetGhostCount();
         int[] playersToBeGhosts = new int[ghostCount];
         Debug.Log("Ghost count: " + ghostCount);
@@ -187,5 +198,17 @@ public class GameManager : NetworkBehaviour
             SpawnPlayerForClient(clientId, isGhost);
             playerIndex++;
         }
+    }
+
+    private List<int> GenerateRandomUniqueList(int lb, int ub, int count)
+    {
+        List<int> generatedList = new List<int>();
+        while (generatedList.Count < count)
+        {
+            int random = Random.Range(lb, ub + 1);
+            if (generatedList.Count == 0 || !generatedList.Contains(random))
+                generatedList.Add(random);
+        }
+        return generatedList;
     }
 }

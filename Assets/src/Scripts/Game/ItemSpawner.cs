@@ -14,14 +14,7 @@ public class ItemSpawner : NetworkBehaviour
     private int maxAttemptPerItem = 20;
     private int numberOfItems, variants;
 
-    //public List<string> ItemNames = new List<string>
-    //{
-    //    "Salt", "Bamboo", "Iron Chain", "Needle", "Garlic", "Mirror",
-    //    "Lidi Broom", "Scissors", "Nails", "Marble", "Knife", "Fish",
-    //    "Banana Leaf", "Kelor Leaf"
-    //};
-
-    public Dictionary<string, string> banishmentItems = new Dictionary<string, string>()
+    public Dictionary<string, string> BanishmentItems = new Dictionary<string, string>()
     {
         { "Bamboo", "The hollow green shoot traps the spirit." },
         { "Banana Leaf", "A large leaf that can cover it." },
@@ -52,32 +45,29 @@ public class ItemSpawner : NetworkBehaviour
     private const int paperCount = 9;
     private const int medkitCount = 4;
 
-    List<string> realItemNames;
-    List<string> keyList;
-    RitualManager ritualManager;
+    private List<string> realItemNames, keyList;
+    private RitualManager ritualManager;
+    private GameManager gameManager;
 
     private void Awake()
     {
         lobbySettings = FindFirstObjectByType<LobbySettings>();
         ritualManager = FindFirstObjectByType<RitualManager>();
+        gameManager = FindFirstObjectByType<GameManager>();
 
         realItemNames = new List<string>();
-        keyList = new List<string>(banishmentItems.Keys);
+        keyList = new List<string>(BanishmentItems.Keys);
     }
-
     
-    private int ghostCount => lobbySettings.GetGhostCount();
+    //private int ghostCount => lobbySettings.GetGhostCount();
+    private int ghostCount => gameManager.GhostIndexes.Count;
 
     public void SpawnItems()
     {
         if (!IsServer) return;
 
-        Debug.Log($"[Spawner] Starting SpawnItems. GhostCount: {ghostCount}, PaperCount: {paperCount}");
-
         variants = Random.Range(4, 7) + ghostCount;
         numberOfItems = variants + Random.Range(1 * ghostCount, variants);
-
-        Debug.Log($"[Spawner] Calculated Variants: {variants}, Total Items to Spawn: {numberOfItems}");
 
         List<int> banishmentItemIndexes = GenerateRandomUniqueList(0, 13, variants);
         Debug.Log($"[Spawner] Banishment Indices (Pool): {string.Join(", ", banishmentItemIndexes)}");
@@ -111,7 +101,6 @@ public class ItemSpawner : NetworkBehaviour
                     prefabToSpawn = itemPrefabs[chosenIndex];
                 }
 
-                Debug.Log($"[Spawner] Spawning Item {i}: Index {chosenIndex} (Prefab: {prefabToSpawn.name})");
 
                 GameObject spawnedItem = Instantiate(prefabToSpawn, randomNavPoint + Vector3.up * 0.4f, Quaternion.identity);
 
@@ -122,7 +111,7 @@ public class ItemSpawner : NetworkBehaviour
                 }
                 else
                 {
-                    Debug.LogError($"[Spawner] CRITICAL: Item Prefab {prefabToSpawn.name} is missing a NetworkObject!");
+                    Debug.LogError($"[Spawner] {prefabToSpawn.name} missing NetworkObject");
                 }
             }
             else
@@ -131,7 +120,10 @@ public class ItemSpawner : NetworkBehaviour
             }
         }
 
-        Debug.Log($"[Spawner] Starting Paper Spawning. Expecting {paperCount} papers.");
+        for (int i = 0; i < ghostCount; i++)
+        {
+            Debug.Log($"[spawner] ghost index {i+1}/{ghostCount}: {gameManager.GhostIndexes[i]}");
+        }
 
         for (int i = 0; i < paperCount; i++)
         {
@@ -149,10 +141,15 @@ public class ItemSpawner : NetworkBehaviour
                     if (paperComponent != null)
                     {
                         int ritualListSize = realBanishmentItemIndexes.Count;
-                        int assignedIndex = realBanishmentItemIndexes[i % ritualListSize];
 
-                        Debug.Log($"[Spawner] Paper {i} assigned Ritual Index: {assignedIndex} (Modulo result: {i % ritualListSize})");
-                        paperComponent.SetPaperIndex(assignedIndex);
+                        int selectedItemIndex = i % ritualListSize;
+                        int assignedIndex = realBanishmentItemIndexes[selectedItemIndex];
+
+                        int selectedGhostIndex = (selectedItemIndex <= 2) ? 0 : 1;
+                        int ghostIndex = gameManager.GhostIndexes[selectedGhostIndex];
+
+                        Debug.Log($"[Spawner] Paper {i} assigned Ritual Index: {assignedIndex} {ghostIndex}");
+                        paperComponent.SetPaperIndex(assignedIndex, ghostIndex);
                     }
                     else
                     {

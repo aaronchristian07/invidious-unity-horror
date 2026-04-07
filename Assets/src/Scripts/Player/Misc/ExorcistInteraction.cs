@@ -430,6 +430,7 @@ public class ExorcistInteraction : NetworkBehaviour
                 else if (interactable is Paper paper)
                 {
                     Debug.Log("[exorcistinteraction] interactable is paper");
+                    _currentReadPaper = paper;
                     paper.TogglePaper();
                     return;
                 }

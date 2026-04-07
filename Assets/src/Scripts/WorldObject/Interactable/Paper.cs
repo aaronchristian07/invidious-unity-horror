@@ -10,16 +10,31 @@ public class Paper : NetworkBehaviour, IInteractable
     private bool _isUIOpen = false;
     
     private NetworkVariable<int> _itemIndex = new NetworkVariable<int>(-1);
-    private ItemSpawner spawner;
-    public void SetPaperIndex(int index)
-    {
-        if (IsServer) _itemIndex.Value = index;
-    }
+    private NetworkVariable<int> _ghostIndex = new NetworkVariable<int>(-1);
     
+    private ItemSpawner spawner;
+    private GameManager gameManager;
+    private ClueManager clueManager;
+    
+    public void SetPaperIndex(int itemIndex, int ghostIndex)
+    {
+        if (IsServer)
+        {
+            _itemIndex.Value = itemIndex;
+            _ghostIndex.Value = ghostIndex;
+        }
+    }
+
     private void Awake()
     {
         spawner = FindFirstObjectByType<ItemSpawner>();
         if (spawner == null) Debug.LogWarning("[Paper] spawner null on awake");
+
+        gameManager = FindFirstObjectByType<GameManager>();
+        if (gameManager == null) Debug.LogWarning("[Paper] gameManager null on awake");
+
+        clueManager = FindFirstObjectByType<ClueManager>();
+        if (clueManager == null) Debug.LogWarning("[Paper] clueManager null on awake");
     }
 
     private void Update()
@@ -30,7 +45,7 @@ public class Paper : NetworkBehaviour, IInteractable
             if (dist > autoCloseDistance)
             {
                 _isUIOpen = false;
-                ClueManager.Instance.TogglePaper(false);
+                clueManager.TogglePaper(false);
             }
         }
     }
@@ -39,7 +54,7 @@ public class Paper : NetworkBehaviour, IInteractable
     {
         _isUIOpen = !_isUIOpen;
 
-        ClueManager.Instance.TogglePaper(_isUIOpen);
+        clueManager.TogglePaper(_isUIOpen);
 
         if (_isUIOpen)
         {
@@ -50,23 +65,29 @@ public class Paper : NetworkBehaviour, IInteractable
 
     private void DisplayRitualInfo()
     {
-        int id = _itemIndex.Value;
-        if (id < 0)
+        int itemId = _itemIndex.Value;
+        int ghostId = _ghostIndex.Value;
+
+        if (ghostId < 0 || itemId < 0)
         {
-            ClueManager.Instance.ShowClueInfo("Blank Paper", "The ink has faded...");
+            clueManager.ShowClueInfo("Blank Paper", "The ink has faded...");
             return;
         }
 
-        List<string> itemNames = new List<string>(spawner.banishmentItems.Keys);
+        List<string> itemNames = new List<string>(spawner.BanishmentItems.Keys);
+        List<string> ghostNames = new List<string>(gameManager.GhostAliases.Keys);
 
-        if (id < itemNames.Count)
+        if (itemId < itemNames.Count && ghostId < ghostNames.Count)
         {
-            string itemName = itemNames[id];
-            string itemDescription = spawner.banishmentItems[itemName];
+            string ghostName = ghostNames[ghostId];
+            string ghostAlias = gameManager.GhostAliases[ghostName];
 
-            ClueManager.Instance.ShowClueInfo(itemName, itemDescription);
+            string itemName = itemNames[itemId];
+            string itemDescription = spawner.BanishmentItems[itemName];
 
-            Debug.Log($"[RitualPaper] Displaying clue for: {itemName}");
+            clueManager.ShowClueInfo(ghostAlias, itemDescription);
+
+            Debug.Log($"[RitualPaper] Displaying clue for: {ghostAlias} {itemName}");
         }
     }
 }

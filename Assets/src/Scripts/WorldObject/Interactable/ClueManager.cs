@@ -3,21 +3,10 @@ using UnityEngine;
 
 public class ClueManager : MonoBehaviour
 {
-    public static ClueManager Instance { get; private set; }
-
     [SerializeField] private GameObject paperUIContainer;
     [SerializeField] private TextMeshProUGUI titleLabel;
     [SerializeField] private TextMeshProUGUI contentLabel;
 
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        Instance = this;
-    }
     public void ShowClueInfo(string title, string desc)
     {
         if (title != null && title != "")
