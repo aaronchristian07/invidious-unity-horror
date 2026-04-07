@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using TMPro;
 using Unity.Netcode;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -9,6 +11,7 @@ public class ItemSpawner : NetworkBehaviour
     [SerializeField] private List<GameObject> itemPrefabs;
     [SerializeField] public List<GameObject> Spawnpoints;
     [SerializeField] private GameObject paperPrefab, medkitPrefab;
+    [SerializeField] private TextMeshProUGUI cheatClueLabel;
 
     private float spawnRadius = 10f;
     private int maxAttemptPerItem = 20;
@@ -31,14 +34,6 @@ public class ItemSpawner : NetworkBehaviour
         { "Salt", "White grains from the sea it burns." },
         { "Scissors", "Their rags it cuts." },
     };
-
-    //public override void OnNetworkSpawn()
-    //{
-    //    if (!IsServer) return;
-
-    //    numberOfItems = Random.Range(5, 11);  // 5-10
-    //    Debug.Log("Spawn:" + numberOfItems);
-    //}
 
     LobbySettings lobbySettings;
 
@@ -74,7 +69,10 @@ public class ItemSpawner : NetworkBehaviour
 
         List<int> realBanishmentItemIndexes = GenerateRandomUniqueList(banishmentItemIndexes, 3 * ghostCount);
         Debug.Log($"[Spawner] Real Banishment Indices (Ritual): {string.Join(", ", realBanishmentItemIndexes)}");
-        
+
+        //cheatClueLabel.text = GetBanishmentItemsList(realBanishmentItemIndexes);
+        GetBanishmentItemsListClientRpc(realBanishmentItemIndexes.ToArray());
+
         foreach (int index in realBanishmentItemIndexes)
         {
             realItemNames.Add(keyList[index]);
@@ -109,14 +107,6 @@ public class ItemSpawner : NetworkBehaviour
                 {
                     netObj.Spawn(true);
                 }
-                else
-                {
-                    Debug.LogError($"[Spawner] {prefabToSpawn.name} missing NetworkObject");
-                }
-            }
-            else
-            {
-                Debug.LogWarning($"[Spawner] Item {i} failed to find a NavMesh point.");
             }
         }
 
@@ -151,23 +141,11 @@ public class ItemSpawner : NetworkBehaviour
                         Debug.Log($"[Spawner] Paper {i} assigned Ritual Index: {assignedIndex} {ghostIndex}");
                         paperComponent.SetPaperIndex(assignedIndex, ghostIndex);
                     }
-                    else
-                    {
-                        Debug.LogError("[Spawner] Paper Prefab is missing the 'Paper' script component!");
-                    }
                 }
-                else
-                {
-                    Debug.LogError("[Spawner] Paper Prefab is missing a NetworkObject!");
-                }
-            }
-            else
-            {
-                Debug.LogWarning($"[Spawner] Paper {i} failed to find a NavMesh point.");
             }
         }
 
-        Debug.Log("[Spawner] SpawnItems process completed successfully.");
+        Debug.Log("[Spawner] spawnItems completed");
 
         for (int i = 0; i < medkitCount; i++)
         {
@@ -182,19 +160,12 @@ public class ItemSpawner : NetworkBehaviour
                 {
                     netObj.Spawn(true);
                 }
-                else
-                {
-                    Debug.LogError($"[Spawner] CRITICAL: Item Prefab {medkitPrefab.name} is missing a NetworkObject!");
-                }
-            }
-            else
-            {
-                Debug.LogWarning($"[Spawner] Medkit {i} failed to find a NavMesh point.");
             }
         }
     }
 
-    public void SpawnRequiredItems()
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SpawnRequiredItemsServerRpc()
     {
         GameObject ritualSite = GameObject.FindGameObjectWithTag("Ritual");
         for (int i = 0; i < realItemNames.Count; i++)
@@ -207,11 +178,11 @@ public class ItemSpawner : NetworkBehaviour
             {
                 Vector3 alternativeSpawn = new Vector3(
                     Random.Range(4.5f, 5.5f),
-                    4.5f,
+                    Random.Range(4.5f, 5.5f),
                     Random.Range(52.5f, 53.5f)
                 );
                 //GameObject spawnedItem = Instantiate(itemPrefabs[itemIndex], ritualSite.transform.position + Vector3.up * 0.4f, Quaternion.identity);
-                GameObject spawnedItem = Instantiate(itemPrefabs[itemIndex], alternativeSpawn + Vector3.up * 0.4f, Quaternion.identity);
+                GameObject spawnedItem = Instantiate(itemPrefabs[itemIndex], alternativeSpawn, Quaternion.identity);
                 NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
                 if (netObj != null)
                 {
@@ -282,4 +253,24 @@ public class ItemSpawner : NetworkBehaviour
         }
         return generatedList;
     }
+
+    [ClientRpc]
+    public void GetBanishmentItemsListClientRpc(int[] itemIndexes)
+    {
+        StringBuilder sb = new StringBuilder();
+        
+        List<string> keys = BanishmentItems.Keys.ToList();
+        foreach (int index in itemIndexes)
+        {
+            if (index >= 0 && index < keys.Count)
+            {
+                string itemName = keys[index];
+                sb.Append(itemName).Append("\n");
+            }
+        }
+
+        //return sb.ToString();
+        cheatClueLabel.text = sb.ToString();
+    }
+
 }

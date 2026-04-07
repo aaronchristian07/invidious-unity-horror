@@ -39,8 +39,8 @@ public class TuyulController : Controller, IGhostController, IHolder
     public override void OnNetworkSpawn()
     {
         _isVisible.OnValueChanged += OnVisibilityChanged;
-        Vector3 spawnPos = new Vector3(26f, 10f, 38f);
-        transform.position = spawnPos;
+        //Vector3 spawnPos = new Vector3(26f, 10f, 38f);
+        //transform.position = spawnPos;
 
         if (charController != null)
         {
@@ -61,13 +61,12 @@ public class TuyulController : Controller, IGhostController, IHolder
                 typeof(RendererManagerReference),
                 typeof(ShowControls)
             );
-            entityManager.SetComponentData(PlayerEntity, new LocalTransform
-            {
-                Position = new float3(spawnPos.x, spawnPos.y, spawnPos.z),
-                Rotation = Quaternion.identity,
-                Scale = 1f
-            }
-            );
+            //entityManager.SetComponentData(PlayerEntity, new LocalTransform
+            //{
+            //    Position = new float3(spawnPos.x, spawnPos.y, spawnPos.z),
+            //    Rotation = Quaternion.identity,
+            //    Scale = 1f
+            //});
             entityManager.SetComponentData(PlayerEntity, new UniversalMisc
             {
                 //Health = 3,

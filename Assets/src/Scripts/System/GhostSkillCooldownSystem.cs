@@ -37,7 +37,8 @@ public partial struct GhostSkillCooldownSystem : ISystem
                 if (rMan.RendererManager.Value != null)
                 {
                     Debug.Log("[cd system] disabling visibilty");
-                    rMan.RendererManager.Value.SetVisibilityFromSystem(false);
+                    //rMan.RendererManager.Value.SetVisibilityFromSystem(false);
+                    rMan.RendererManager.Value.SetVisibility(false);
                 }
             }
         }

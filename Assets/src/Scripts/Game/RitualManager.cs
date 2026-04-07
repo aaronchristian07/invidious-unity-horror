@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +14,7 @@ public class RitualManager : NetworkBehaviour
     [SerializeField] private List<Plate> plates = new List<Plate>();
     [SerializeField] private GameObject ritualProgressContainer, endGamePopup;
     [SerializeField] private Slider ritualProgressSlider;
+    [SerializeField] private TextMeshProUGUI resultLabel;
 
     private List<string> _requiredItemNames = new List<string>();
     private Clock _clock;
@@ -134,12 +136,8 @@ public class RitualManager : NetworkBehaviour
         _ritualActive.Value = false;
         Debug.Log("[RitualManager] time expired. ghosts win.");
         GameEndClientRpc(false);
+        resultLabel.text = "Failed";
     }
-
-    //public void HandleDisturb()
-    //{
-
-    //}
 
     private void OnPlateDisturbed()
     {
@@ -151,7 +149,6 @@ public class RitualManager : NetworkBehaviour
             _ritualActive.Value = false;
             //_ritualTimer.Value = 0f;
             Debug.Log("[RitualManager] ritual disrupted");
-            RitualDisruptedClientRpc();
         }
     }
 
@@ -178,18 +175,12 @@ public class RitualManager : NetworkBehaviour
         // play ritual audio
     }
 
-    [ClientRpc]
-    private void RitualDisruptedClientRpc()
-    {
-        Debug.Log("[RitualManager] client ritual dsrupted");
-        // stop ritual audio, pause progress bar
-
-    }
 
     [ClientRpc]
     private void GameEndClientRpc(bool exorcistsWin)
     {
         Debug.Log("[RitualManager] game ended. exorcists win: " + exorcistsWin);
         endGamePopup.SetActive(true);
+        resultLabel.text = "Success";
     }
 }

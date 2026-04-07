@@ -22,12 +22,6 @@ public class CheatManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    //private void Start()
-    //{
-    //    phaseManager = FindFirstObjectByType<PhaseManager>();
-    //    if (phaseManager == null) Debug.LogWarning("[Cheats] phase man null on start");
-    //}
-
     void Update()
     {
         CheckInput();
@@ -55,13 +49,18 @@ public class CheatManager : MonoBehaviour
                         break;
 
                     case "oopremed":
-                        
+                        var container = FindFirstObjectByType<GameSceneUIManager>();
+                        Debug.Log("[cheat] oopremed");
+                        if (container != null)
+                            container.clueContainer.SetActive(true);
+                        else
+                            Debug.Log("[cheat] object null");
                         break;
 
                     case "kesadarandiri":
                         itemSpawner = FindFirstObjectByType<ItemSpawner>();
                         Debug.Log("[cheat] kesadarandiri"); 
-                        itemSpawner.SpawnRequiredItems();
+                        itemSpawner.SpawnRequiredItemsServerRpc();
                         break;
                 }
 

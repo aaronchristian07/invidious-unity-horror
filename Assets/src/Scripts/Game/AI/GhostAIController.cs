@@ -383,6 +383,7 @@ public class GhostAIController : NetworkBehaviour
             }
 
             float dist = Vector3.Distance(transform.position, t.transform.position);
+            Debug.Log("[GhostAI] found filled plate with dist: " + dist);
             if (minDistance == -1 || dist < minDistance)
             {
                 minDistance = dist;
@@ -661,6 +662,7 @@ public class GhostAIController : NetworkBehaviour
         else
         {
             Debug.Log("[GhostAI] cannot attack mode because cooldown");
+            SetIsVisibleServerRpc(false);
         }
     }
 

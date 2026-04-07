@@ -2,10 +2,13 @@ using UnityEngine;
 using Unity.Netcode;
 using TMPro;
 using static PhaseManager;
+using UnityEngine.UI;
 
 public class Clock : NetworkBehaviour
 {
     [SerializeField] private TextMeshProUGUI clockText;
+    [SerializeField] private GameObject lastMinuteContainer;
+    [SerializeField] private Slider lastMinuteSlider;
     
     private NetworkVariable<float> _totalInGameSeconds = new NetworkVariable<float>(
         82800f, // 11:00 PM (23 * 3600)
@@ -37,16 +40,17 @@ public class Clock : NetworkBehaviour
 
     }
 
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetTimeServerRpc(float value, int days)
     {
         _totalInGameSeconds.Value = value;
         _daysPassed = 1;
     }
 
-
     public override void OnNetworkSpawn()
     {
         _clockMultiplier = 30f;
+        lastMinuteSlider.maxValue = 60f;
         phaseManager = FindFirstObjectByType<PhaseManager>();
     }
 
@@ -54,7 +58,8 @@ public class Clock : NetworkBehaviour
     {
         if (IsServer)
         {
-            _totalInGameSeconds.Value += Time.deltaTime * _clockMultiplier;
+            if (_totalInGameSeconds.Value <= fiveAM && _daysPassed >= 1 ||
+                _daysPassed == 0) _totalInGameSeconds.Value += Time.deltaTime * _clockMultiplier;
 
             if (_totalInGameSeconds.Value >= 86400f)
             {
@@ -62,9 +67,20 @@ public class Clock : NetworkBehaviour
                 _daysPassed++;
             }
 
-            if (_totalInGameSeconds.Value >= 3600f && (int)CurrentPhase() < 1)
+            if (_totalInGameSeconds.Value >= 3600f && (int)CurrentPhase() < 1 && _daysPassed >= 1)
             {
                 phaseManager.IncrementCurrentPhaseServerRpc();
+            }
+            
+            if (_totalInGameSeconds.Value >= 10800f && (int)CurrentPhase() < 2 && _daysPassed >= 1)
+            {
+                phaseManager.IncrementCurrentPhaseServerRpc();
+            }
+            
+            if (_totalInGameSeconds.Value >= 16200f && _daysPassed >= 1)
+            {
+                if (!lastMinuteContainer.activeSelf) lastMinuteContainer.SetActive(true);
+                lastMinuteSlider.value = _totalInGameSeconds.Value - 16200f;
             }
 
             if (_totalInGameSeconds.Value >= fiveAM && _daysPassed >= 1 && !_gameEndTriggered)
