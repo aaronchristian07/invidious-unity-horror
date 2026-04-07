@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static PhaseManager;
 
 public class KuntiSkills : GhostSkills
 {
@@ -45,7 +46,7 @@ public class KuntiSkills : GhostSkills
                 return;
             }
 
-            if (ctx.performed)
+            if (ctx.performed && phaseManager.GetCurrentPhase() != GamePhase.Wandering)
             {
                 Debug.Log("fly listened started");
                 if (!kuntiController.GetFlying())

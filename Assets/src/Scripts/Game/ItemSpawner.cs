@@ -194,6 +194,38 @@ public class ItemSpawner : NetworkBehaviour
         }
     }
 
+    public void SpawnRequiredItems()
+    {
+        GameObject ritualSite = GameObject.FindGameObjectWithTag("Ritual");
+        for (int i = 0; i < realItemNames.Count; i++)
+        {
+            string itemKey = realItemNames[i];
+            int itemIndex = keyList.IndexOf(itemKey);
+
+            // spawn
+            if (ritualSite != null)
+            {
+                Vector3 alternativeSpawn = new Vector3(
+                    Random.Range(4.5f, 5.5f),
+                    4.5f,
+                    Random.Range(52.5f, 53.5f)
+                );
+                //GameObject spawnedItem = Instantiate(itemPrefabs[itemIndex], ritualSite.transform.position + Vector3.up * 0.4f, Quaternion.identity);
+                GameObject spawnedItem = Instantiate(itemPrefabs[itemIndex], alternativeSpawn + Vector3.up * 0.4f, Quaternion.identity);
+                NetworkObject netObj = spawnedItem.GetComponent<NetworkObject>();
+                if (netObj != null)
+                {
+                    netObj.Spawn(true);
+                    Debug.Log($"[Spawner] {itemPrefabs[itemIndex].name} spawned by cheat");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[spawner] could not find ritual site");
+            }
+        }
+    }
+
     private Vector3 GetRandomPointOnNavMesh()
     {
         GameObject sp = Spawnpoints[Random.Range(0, Spawnpoints.Count)];

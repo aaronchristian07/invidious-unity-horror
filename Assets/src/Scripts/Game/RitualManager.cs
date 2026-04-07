@@ -21,6 +21,8 @@ public class RitualManager : NetworkBehaviour
     private float _checkInterval = 1f;
     private float _checkTimer = 0f;
 
+    public bool RitualActive => _ritualActive.Value;
+
     public override void OnNetworkSpawn()
     {
         _clock = FindFirstObjectByType<Clock>();
@@ -50,6 +52,7 @@ public class RitualManager : NetworkBehaviour
     {
         if (!IsServer) return;
 
+        Debug.Log("[ritual] update - active: " + _ritualActive.Value);
         if (_ritualActive.Value && !_ritualComplete.Value)
         {
             _ritualTimer.Value += Time.deltaTime;
@@ -65,14 +68,15 @@ public class RitualManager : NetworkBehaviour
         _checkTimer += Time.deltaTime;
         if (_checkTimer >= _checkInterval)
         {
-            _checkTimer = 0f;
+            _checkTimer -= _checkInterval;
             CheckPlates();
         }
     }
 
-    private void CheckPlates()
+    public void CheckPlates()
     {
-        if (_ritualActive.Value || _ritualComplete.Value) return;
+        //if (_ritualActive.Value || _ritualActive.Value) return; 
+        if (_ritualComplete.Value) return;
         if (_requiredItemNames.Count == 0) return;
 
         List<string> itemsOnPlates = new List<string>();
@@ -95,11 +99,13 @@ public class RitualManager : NetworkBehaviour
             if (!itemsOnPlates.Contains(required))
             {
                 allPresent = false;
+                Debug.Log("[Ritual] not all items present");
+                if (_ritualActive.Value) OnPlateDisturbed();
                 break;
             }
         }
 
-        if (allPresent)
+        if (allPresent && !_ritualActive.Value)
         {
             Debug.Log("[RitualManager] starting ritual");
             StartRitual();
@@ -109,8 +115,8 @@ public class RitualManager : NetworkBehaviour
     private void StartRitual()
     {
         if (!IsServer) return;
+
         _ritualActive.Value = true;
-        _ritualTimer.Value = 0f;
         PlayRitualSoundClientRpc();
     }
 
@@ -130,7 +136,12 @@ public class RitualManager : NetworkBehaviour
         GameEndClientRpc(false);
     }
 
-    public void OnPlateDisturbed()
+    //public void HandleDisturb()
+    //{
+
+    //}
+
+    private void OnPlateDisturbed()
     {
         Debug.Log("[ritual] received disturb");
         if (!IsServer) return;
@@ -138,7 +149,7 @@ public class RitualManager : NetworkBehaviour
         if (_ritualActive.Value)
         {
             _ritualActive.Value = false;
-            _ritualTimer.Value = 0f;
+            //_ritualTimer.Value = 0f;
             Debug.Log("[RitualManager] ritual disrupted");
             RitualDisruptedClientRpc();
         }
@@ -147,7 +158,7 @@ public class RitualManager : NetworkBehaviour
     private void OnRitualActiveChanged(bool previous, bool current)
     {
         if (ritualProgressContainer == null) return;
-        ritualProgressContainer.SetActive(current);
+        if (current) ritualProgressContainer.SetActive(current);
         Debug.Log("[RitualManager] Ritual active: " + current);
     }
 

@@ -204,6 +204,12 @@ public class ExorcistInteraction : NetworkBehaviour
         {
             if (items.Count > 0)
             {
+                if (items[^1].IsOnPlate)
+                {
+                    Debug.Log("[exorcistinteraction] cannot take item on plate");
+                    return;
+                }
+
                 NetworkObject netObj = items[^1].GetComponent<NetworkObject>();
                 bool isMedkit = netObj.GetComponent<Medkit>() != null;
 

@@ -1,14 +1,19 @@
 using UnityEngine;
 using Unity.Netcode;
 using TMPro;
+using static PhaseManager;
 
 public class Clock : NetworkBehaviour
 {
+    [SerializeField] private TextMeshProUGUI clockText;
+    
     private NetworkVariable<float> _totalInGameSeconds = new NetworkVariable<float>(
         82800f, // 11:00 PM (23 * 3600)
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
+
+    private PhaseManager phaseManager;
 
     private int _hours;
     private int _minutes;
@@ -18,11 +23,31 @@ public class Clock : NetworkBehaviour
     private bool _gameEndTriggered = false;
     private int _daysPassed = 0;
 
-    [SerializeField] private TextMeshProUGUI clockText;
+    private GamePhase CurrentPhase()
+    {
+        if (phaseManager == null)
+        {
+            Debug.LogWarning("[GhostAI] phase man null on get");
+            return GamePhase.Wandering;
+        }
+        else
+        {
+            return phaseManager.GetCurrentPhase();
+        }
+
+    }
+
+    public void SetTimeServerRpc(float value, int days)
+    {
+        _totalInGameSeconds.Value = value;
+        _daysPassed = 1;
+    }
+
 
     public override void OnNetworkSpawn()
     {
         _clockMultiplier = 30f;
+        phaseManager = FindFirstObjectByType<PhaseManager>();
     }
 
     void Update()
@@ -35,6 +60,11 @@ public class Clock : NetworkBehaviour
             {
                 _totalInGameSeconds.Value = 0f;
                 _daysPassed++;
+            }
+
+            if (_totalInGameSeconds.Value >= 3600f && (int)CurrentPhase() < 1)
+            {
+                phaseManager.IncrementCurrentPhaseServerRpc();
             }
 
             if (_totalInGameSeconds.Value >= fiveAM && _daysPassed >= 1 && !_gameEndTriggered)
@@ -74,5 +104,21 @@ public class Clock : NetworkBehaviour
 
         string suffix = _isMorning ? "AM" : "PM";
         clockText.text = string.Format("{0:00}:{1:00} {2}", displayHour, _minutes, suffix);
+    }
+
+    // cheat
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void AdvanceTimePhaseServerRpc()
+    {
+        if (CurrentPhase() == GamePhase.Wandering)
+        {
+            _totalInGameSeconds.Value = 3600f;
+            _daysPassed = 1;
+        }
+        else if (CurrentPhase() == GamePhase.Disturbing)
+        {
+            _totalInGameSeconds.Value = 10800f;
+            _daysPassed = 1;
+        }
     }
 }

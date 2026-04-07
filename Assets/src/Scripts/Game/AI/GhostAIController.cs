@@ -43,6 +43,8 @@ public class GhostAIController : NetworkBehaviour
     private ItemSpawner spawner;
     private float _searchRadius = 10f;
     private int _maxAttempts = 20;
+    private PhaseManager phaseManager;
+    private RitualManager ritualManager;
 
     NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(false);
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -68,7 +70,23 @@ public class GhostAIController : NetworkBehaviour
         Ritual
     }
 
-    private GamePhase CurrentPhase => PhaseManager.Instance.GetCurrentPhase();
+    private GamePhase CurrentPhase()
+    {
+        if (phaseManager == null)
+        {
+            Debug.LogWarning("[GhostAI] phase man null on get");
+            return GamePhase.Wandering;
+        }
+        else
+        {
+            return phaseManager.GetCurrentPhase();
+        }
+    }
+    private bool CanDisturb()
+    {
+        ReadData();
+        return _cd.CanAppear || _cd.CanScream;
+    }
 
     public override void OnNetworkSpawn()
     {
@@ -80,7 +98,16 @@ public class GhostAIController : NetworkBehaviour
     }
     private void OnVisibilityChanged(bool previousValue, bool newValue)
     {
-        _rendererManager.SetVisibility(newValue);
+        Debug.Log("[GhostAI] setting visibility to " + newValue);
+        //_rendererManager.RequestVisibilityServerRpc(newValue);
+        //_rendererManager.SetVisibilityFromSystem(newValue);
+        AIRequestVisibleServerRpc(newValue);
+    }
+
+    [ServerRpc]
+    private void AIRequestVisibleServerRpc(bool value)
+    {
+        _rendererManager.SetVisibility(value);
     }
 
     protected virtual void Start()
@@ -88,7 +115,14 @@ public class GhostAIController : NetworkBehaviour
         _agent = GetComponent<NavMeshAgent>();
         _audioSource = GetComponent<AudioSource>();
         _rendererManager = GetComponent<RendererManager>();
-        
+        if (_rendererManager == null) Debug.LogWarning("[GhostAI] renman null on start");
+
+        phaseManager = FindFirstObjectByType<PhaseManager>();
+        if (phaseManager == null) Debug.LogWarning("[GhostAI] phase man null on start");
+        else Debug.Log("[GhostAI] phase man present on start");
+
+        ritualManager = FindFirstObjectByType<RitualManager>();
+
         spawner = FindFirstObjectByType<ItemSpawner>();
         if (spawner == null)
         {
@@ -97,6 +131,7 @@ public class GhostAIController : NetworkBehaviour
         
         if (IsServer)
         {
+            Debug.Log("[GhostAI] OnNetworkSpawn set to " + _isVisible.Value);
             _rendererManager.SetVisibility(_isVisible.Value);
 
             entityManager = World.DefaultGameObjectInjectionWorld.EntityManager;
@@ -154,10 +189,10 @@ public class GhostAIController : NetworkBehaviour
 
     public void SignalPhaseChange()
     {
-        Debug.Log("[GhsostAI] received signal " + CurrentPhase);
+        Debug.Log("[GhsostAI] received signal " + CurrentPhase());
         if (_agent != null)
         {
-            if (CurrentPhase != GamePhase.Wandering)
+            if (CurrentPhase() != GamePhase.Wandering)
             {
                 if (_trackingCoroutine != null) StopCoroutine(_trackingCoroutine);
             }
@@ -182,10 +217,6 @@ public class GhostAIController : NetworkBehaviour
                 _agent.destination = _currentTarget.position;
                 Debug.Log($"[GhostAI] heading to: {_currentTargetObject.name}");
 
-                //yield return new WaitUntil(() =>
-                //    _currentTarget == null ||
-                //    (!_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance)
-                //);
                 while (_currentTarget != null &&
                   (_agent.pathPending || _agent.remainingDistance > _agent.stoppingDistance))
                 {
@@ -210,9 +241,7 @@ public class GhostAIController : NetworkBehaviour
                     if (_currentTarget != null) _agent.destination = _currentTarget.position;
                 }
 
-                //if (_currentTarget != null)
-                //{
-
+                
                 Debug.Log("[ghostAI} check if still walking to dst");
                 //if (_currentTarget != null &&
                 //    !_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance)
@@ -251,12 +280,26 @@ public class GhostAIController : NetworkBehaviour
 
     private void FindBestTarget()
     {
-        Debug.Log("[GhostAI] finding best target");
+        Debug.Log("[GhostAI] finding best target " + ritualManager.RitualActive);
         
-        if (CurrentPhase == GamePhase.Wandering)
+        if (ritualManager.RitualActive)
+        {
+            //_currentTargetObject = FindClosestUnvisitedWithTag("Ritual");
+            _currentTargetObject = FindClosestFilledPlate();
+            if (_currentTargetObject != null)
+            {
+                _currentTarget = _currentTargetObject.transform;
+                Debug.Log("[GhostAI] set dst to ritual");
+                //_currentTargetTag = "Ritual";
+                _currentTargetType = Target.Ritual;
+                return;
+            }
+        }
+
+        else if (CurrentPhase() == GamePhase.Wandering)
         {
             _currentTargetObject = FindClosestUnvisitedWithTag("Player");
-            if (_currentTargetObject != null)
+            if (_currentTargetObject != null && CanDisturb())
             {
                 _currentTarget = _currentTargetObject.transform;
                 //_currentTargetTag = "Player";
@@ -266,19 +309,9 @@ public class GhostAIController : NetworkBehaviour
             }
         }
 
-        //else if (CurrentPhase == GamePhase.Disturbing)
+        //else if (CurrentPhase() == GamePhase.Disturbing)
         else
         {
-            _currentTargetObject = FindClosestUnvisitedWithTag("Ritual");
-            if (_currentTargetObject != null)
-            {
-                _currentTarget = _currentTargetObject.transform;
-                Debug.Log("[GhostAI] set dst to ritual");
-                //_currentTargetTag = "Ritual";
-                _currentTargetType = Target.Ritual;
-                return;
-            }
-
             _currentTargetObject = FindClosestUnvisitedWithTag("Player");
             if (_currentTargetObject != null)
             {
@@ -289,7 +322,7 @@ public class GhostAIController : NetworkBehaviour
                 return;
             }
 
-            if (CurrentPhase == GamePhase.Disturbing)
+            if (CurrentPhase() == GamePhase.Disturbing)
             {
                 _currentTargetObject = FindClosestUnvisitedWithTag("Interactable");
                 if (_currentTargetObject != null)
@@ -334,12 +367,39 @@ public class GhostAIController : NetworkBehaviour
         return closest;
     }
 
+    private GameObject FindClosestFilledPlate()
+    {
+        GameObject[] targets = GameObject.FindGameObjectsWithTag("Plate");
+        GameObject closest = null;
+        float minDistance = -1;
+
+        foreach (GameObject t in targets)
+        {
+            if (t.TryGetComponent(out Plate plate))
+            {
+                if (!plate.IsFilled)
+                Debug.Log($"[GhostAI] '{t}' is empty. continuing");
+                continue;
+            }
+
+            float dist = Vector3.Distance(transform.position, t.transform.position);
+            if (minDistance == -1 || dist < minDistance)
+            {
+                minDistance = dist;
+                closest = t;
+                Debug.Log("[GhostAI] found new closest: " + closest);
+            }
+        }
+        return closest;
+    }
+
+
     private void RoamRandomly()
     {
         Debug.Log("[GhostAI] try roam randomly");
         if (!_agent.hasPath || _agent.remainingDistance < 1f)
         {
-            if (CurrentPhase == GamePhase.Hunting)
+            if (CurrentPhase() == GamePhase.Hunting)
             {
                 if (Random.value < _recallChance)
                 {
@@ -369,6 +429,44 @@ public class GhostAIController : NetworkBehaviour
             Debug.Log("[ghostAI} handling...");
             switch (_currentTargetType)
             {
+                case Target.Ritual:
+                    float distanceBetweenRitual;
+                    do
+                    {
+                        yield return new WaitForSeconds(1f);
+                        if (_currentTargetObject == null)
+                        {
+                            yield return null;
+                            break;
+                        }
+                        distanceBetweenRitual = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
+                        _currentTarget = _currentTargetObject.transform;
+                    }
+                    while (distanceBetweenRitual > interactionRadius);
+
+                    Debug.Log("[GhostAI] near Ritual");
+
+                    if (_currentTargetObject == null)
+                    {
+                        yield return null;
+                        break;
+                    }
+
+                    if (_currentTargetObject.TryGetComponent(out Plate plate))
+                    {
+                        Debug.Log("[GhostAI] found lamp component");
+                        if (!plate.IsFilled)
+                        {
+                            Debug.Log("[GhostAI] plate is not filled, abandoning");
+                            AbandonTarget();
+                            yield return null;
+                        }
+
+                        Debug.Log("[GhostAI] try disturb plate");
+                        plate.DisturbItem();
+                    }
+                    break;
+
                 //case "Player":
                 case Target.Player:
                     Debug.Log("[ghostAI} handling player");
@@ -381,7 +479,7 @@ public class GhostAIController : NetworkBehaviour
                         distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
 
-                        if (CurrentPhase == GamePhase.Hunting)
+                        if (CurrentPhase() == GamePhase.Hunting)
                         {
                             if (distanceBetweenPlayer <= attackRadius)
                             {
@@ -399,7 +497,6 @@ public class GhostAIController : NetworkBehaviour
                         else if (distanceBetweenPlayer <= disturbRadius)
                         {
                             HandleDisturbSkills();
-                            AttackMode(false);
                         }
                     }
                     while (distanceBetweenPlayer <= detectionRadius);
@@ -555,7 +652,7 @@ public class GhostAIController : NetworkBehaviour
 
     private void AttackMode(bool value)
     {
-        if (_cd.CanAttack || !value)
+        if (_cd.CanAttack && value)
         {
             SetIsVisibleServerRpc(value);
             _disableAppearSkill = value;
@@ -619,12 +716,14 @@ public class GhostAIController : NetworkBehaviour
     {
         Debug.Log("[GhostAI] triggering scream");
         UseScream();
+        AbandonPlayerAfterDelay(3f);
     }
 
     private void TriggerAppear()
     {
         Debug.Log("[GhostAI] triggering appear");
         AppearServerRpc();
+        AbandonPlayerAfterDelay(1.5f);
     }
 
     private void UseScream()
@@ -645,6 +744,7 @@ public class GhostAIController : NetworkBehaviour
     [ServerRpc]
     private void AppearServerRpc()
     {
+        Debug.Log("[GhostAI] Appear skill. setting to true");
         _isVisible.Value = true;
         _cd.VisibilityDurationLeft = 1f;
         _cd.AppearTimer = _cd.AppearMax;
@@ -652,11 +752,24 @@ public class GhostAIController : NetworkBehaviour
 
         Debug.Log("[GhostAI] executed appear");
     }
+
+    private IEnumerator AbandonPlayerAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        Debug.Log("[GhostAI] disturb done. abandoning player");
+        if (_currentTargetType == Target.Player)
+        {
+            _currentTarget = null;
+            _currentTargetType = Target.None;
+        }
+    }
+
     private IEnumerator TrackExorcistLoop()
     {
         while (true)
         {
-            if (CurrentPhase == GamePhase.Wandering)
+            if (CurrentPhase() == GamePhase.Wandering)
             {
                 ObserveExorcist();
             }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static PhaseManager;
 
 public class WeweSkills : GhostSkills
 {
@@ -38,7 +39,7 @@ public class WeweSkills : GhostSkills
                 return;
             }
 
-            if (ctx.started)
+            if (ctx.started && phaseManager.GetCurrentPhase() != GamePhase.Wandering)
             {
                 Wewe wewe = _entityManager.GetComponentData<Wewe>(_entity);
                 Debug.Log("[weweskills] Special triggered");

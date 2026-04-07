@@ -84,6 +84,8 @@ public class Plate : NetworkBehaviour, IInteractable
             
             Item item = itemNetObj.GetComponent<Item>();
             item.OnPickedUp(exorcistNetObj);
+
+            FindFirstObjectByType<RitualManager>().CheckPlates();
         }
     }
     public void DisturbItem()
@@ -113,7 +115,7 @@ public class Plate : NetworkBehaviour, IInteractable
         item.SetIsOnPlateServerRpc(false);
 
         Debug.Log("[Plate] sending on plate disturb");
-        FindFirstObjectByType<RitualManager>().OnPlateDisturbed();
+        FindFirstObjectByType<RitualManager>().CheckPlates();
     }
 
 }

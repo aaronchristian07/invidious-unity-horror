@@ -30,7 +30,7 @@ public class RendererManager : NetworkBehaviour
             GhostAIController aIController = GetComponent<GhostAIController>();
             if (aIController != null)
             {
-                Debug.Log("[rendererManager] setting visiblity from system - is AI");
+                Debug.Log("[rendererManager] received AI setting visiblity from system: " + value);
                 aIController.SetIsVisibleServerRpc(value);
             }
         }
@@ -56,7 +56,7 @@ public class RendererManager : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestVisibilityServerRpc(bool isVisible)
+    public void RequestVisibilityServerRpc(bool isVisible)
     {
         UpdateVisibilityRpc(isVisible);
     }

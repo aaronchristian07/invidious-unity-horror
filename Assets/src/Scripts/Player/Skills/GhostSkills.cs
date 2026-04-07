@@ -2,6 +2,7 @@ using Unity.Entities;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static PhaseManager;
 
 public abstract class GhostSkills : NetworkBehaviour
 {
@@ -20,6 +21,7 @@ public abstract class GhostSkills : NetworkBehaviour
     private AttackHandler _attackHandler;
 
     private ItemSpawner spawner;
+    protected PhaseManager phaseManager;
 
     protected int attackMultiplier;
     private float _searchRadius = 10f;
@@ -48,6 +50,7 @@ public abstract class GhostSkills : NetworkBehaviour
         ghostAudio = GetComponent<GhostAudio>();
 
         spawner = FindFirstObjectByType<ItemSpawner>();
+        phaseManager = FindFirstObjectByType<PhaseManager>();
 
         attackMultiplier = 1;
     }
@@ -136,7 +139,7 @@ public abstract class GhostSkills : NetworkBehaviour
 
     public void UseAttack(InputAction.CallbackContext ctx)
     {
-        if ((IsServer || IsOwner) && _cd.CanTeleport && ctx.started && _attackMode)
+        if ((IsServer || IsOwner) && _cd.CanTeleport && ctx.started && _attackMode && phaseManager.GetCurrentPhase() == GamePhase.Hunting)
         {
             Debug.Log("skill attack");
 
@@ -182,7 +185,7 @@ public abstract class GhostSkills : NetworkBehaviour
         if (ctx.started || ctx.performed)
         {
             _showAttack = true;
-            if (IsOwner && _cd.CanAttack)
+            if (IsOwner && _cd.CanAttack && phaseManager.GetCurrentPhase() == GamePhase.Hunting)
             {
                 if (ctx.started)
                     _attackMode = true;

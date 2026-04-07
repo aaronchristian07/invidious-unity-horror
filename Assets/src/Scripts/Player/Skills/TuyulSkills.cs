@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static PhaseManager;
 
 public class TuyulSkills : GhostSkills
 {
@@ -36,7 +37,7 @@ public class TuyulSkills : GhostSkills
                 return;
             }
 
-            if (ctx.started)
+            if (ctx.started && phaseManager.GetCurrentPhase() != GamePhase.Wandering)
             {
                 Debug.Log("Special triggered");
                 Tuyul tuyul = _entityManager.GetComponentData <Tuyul>(_entity);

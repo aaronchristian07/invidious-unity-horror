@@ -1,4 +1,3 @@
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class CheatManager : MonoBehaviour
@@ -14,10 +13,20 @@ public class CheatManager : MonoBehaviour
         "dualimasatu"
     };
 
+    private PhaseManager phaseManager;
+    private ItemSpawner itemSpawner;
+    private Clock clock;
+
     private void Awake()
     {
         DontDestroyOnLoad(gameObject);
     }
+
+    //private void Start()
+    //{
+    //    phaseManager = FindFirstObjectByType<PhaseManager>();
+    //    if (phaseManager == null) Debug.LogWarning("[Cheats] phase man null on start");
+    //}
 
     void Update()
     {
@@ -37,11 +46,22 @@ public class CheatManager : MonoBehaviour
                         GlobalPlayerData.Instance.SetLevel(251);
                         GlobalPlayerData.Instance.SaveGameData();
                         lobbyUIHandler.RefreshUI();
-                        Debug.Log("cheat dualimsatu activated");
+                        Debug.Log("cheat dualimasatu activated");
                         break;
 
                     case "demonlord":
-                        PhaseManager.Instance.IncrementCurrentPhaseServerRpc();
+                        clock = FindFirstObjectByType<Clock>();
+                        clock.AdvanceTimePhaseServerRpc();
+                        break;
+
+                    case "oopremed":
+                        
+                        break;
+
+                    case "kesadarandiri":
+                        itemSpawner = FindFirstObjectByType<ItemSpawner>();
+                        Debug.Log("[cheat] kesadarandiri"); 
+                        itemSpawner.SpawnRequiredItems();
                         break;
                 }
 

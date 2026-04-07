@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class PhaseManager : NetworkBehaviour
 {
-    public static PhaseManager Instance { get; private set; }
+    //public static PhaseManager Instance { get; private set; }
     public enum GamePhase
     {
         Wandering,
@@ -23,19 +23,19 @@ public class PhaseManager : NetworkBehaviour
 
 
     private AudioSource _audioSource;
+    private Clock _clock;
     
     private void Awake()
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        Instance = this;
+        //if (Instance != null && Instance != this)
+        //{
+        //    Destroy(gameObject);
+        //    return;
+        //}
+        //Instance = this;
 
         _audioSource = GetComponent<AudioSource>();
     }
-
 
     public override void OnNetworkSpawn()
     {
@@ -47,10 +47,10 @@ public class PhaseManager : NetworkBehaviour
         CurrentPhase.OnValueChanged -= OnPhaseChange;
     }
 
-    //void Update()
-    //{
-
-    //}
+    private void Start()
+    {
+        _clock = FindFirstObjectByType<Clock>();
+    }
 
     private void OnPhaseChange(GamePhase oldPhase, GamePhase newPhase)
     {
