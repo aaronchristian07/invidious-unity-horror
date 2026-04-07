@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Unity.Netcode;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -15,8 +16,8 @@ public class ItemSpawner : NetworkBehaviour
 
     //public List<string> ItemNames = new List<string>
     //{
-    //    "Garam", "Bamboo", "Besi", "Jarum", "Garlic", "Mirror",
-    //    "Lidi", "Gunting", "Paku", "Kelereng", "Knife", "Ikan",
+    //    "Salt", "Bamboo", "Iron Chain", "Needle", "Garlic", "Mirror",
+    //    "Lidi Broom", "Scissors", "Nails", "Marble", "Knife", "Fish",
     //    "Banana Leaf", "Kelor Leaf"
     //};
 
@@ -24,18 +25,18 @@ public class ItemSpawner : NetworkBehaviour
     {
         { "Bamboo", "The hollow green shoot traps the spirit." },
         { "Banana Leaf", "A large leaf that can cover it." },
-        { "Ikan", "Something that reminds it of the sea." },
+        { "Fish", "Something that reminds it of the sea." },
         { "Garlic", "The pungent smell drives it away." },
-        { "Besi", "Cold iron chains bears its rage." },
+        { "Iron Chain", "Cold iron chains bears its rage." },
         { "Kelor Leaf", "A bitter leaf that repels it." },
         { "Knife", "A sharp blade to fend it off." },
-        { "Lidi", "A broom of sticks sweeps the spirit away." },
-        { "Kelereng", "Shiny orbs that distract the spirit." },
+        { "Lidi Broom", "A broom of sticks sweeps the spirit away." },
+        { "Marble", "Shiny orbs that distract the spirit." },
         { "Mirror", "It fears its own reflection." },
-        { "Paku", "Nails to bind the spirit to the earth." },
-        { "Jarum", "It's scared of pointy items." },
-        { "Garam", "White grains from the sea it burns." },
-        { "Gunting", "Their rags it cuts." },
+        { "Nails", "Nails to bind the spirit to the earth." },
+        { "Needle", "It's scared of pointy items." },
+        { "Salt", "White grains from the sea it burns." },
+        { "Scissors", "Their rags it cuts." },
     };
 
     //public override void OnNetworkSpawn()
@@ -51,11 +52,20 @@ public class ItemSpawner : NetworkBehaviour
     private const int paperCount = 9;
     private const int medkitCount = 4;
 
+    List<string> realItemNames;
+    List<string> keyList;
+    RitualManager ritualManager;
+
     private void Awake()
     {
         lobbySettings = FindFirstObjectByType<LobbySettings>();
+        ritualManager = FindFirstObjectByType<RitualManager>();
+
+        realItemNames = new List<string>();
+        keyList = new List<string>(banishmentItems.Keys);
     }
 
+    
     private int ghostCount => lobbySettings.GetGhostCount();
 
     public void SpawnItems()
@@ -74,6 +84,12 @@ public class ItemSpawner : NetworkBehaviour
 
         List<int> realBanishmentItemIndexes = GenerateRandomUniqueList(banishmentItemIndexes, 3 * ghostCount);
         Debug.Log($"[Spawner] Real Banishment Indices (Ritual): {string.Join(", ", realBanishmentItemIndexes)}");
+        
+        foreach (int index in realBanishmentItemIndexes)
+        {
+            realItemNames.Add(keyList[index]);
+        }
+        ritualManager.SetRequiredItems(realItemNames);
 
         for (int i = 0; i < numberOfItems; i++)
         {

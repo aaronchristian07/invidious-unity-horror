@@ -14,6 +14,9 @@ public class Clock : NetworkBehaviour
     private int _minutes;
     private bool _isMorning;
     private float _clockMultiplier;
+    private const float fiveAM = 18000f;
+    private bool _gameEndTriggered = false;
+    private int _daysPassed = 0;
 
     [SerializeField] private TextMeshProUGUI clockText;
 
@@ -31,6 +34,13 @@ public class Clock : NetworkBehaviour
             if (_totalInGameSeconds.Value >= 86400f)
             {
                 _totalInGameSeconds.Value = 0f;
+                _daysPassed++;
+            }
+
+            if (_totalInGameSeconds.Value >= fiveAM && _daysPassed >= 1 && !_gameEndTriggered)
+            {
+                _gameEndTriggered = true;
+                FindFirstObjectByType<RitualManager>().OnGameTimeExpired();
             }
         }
 

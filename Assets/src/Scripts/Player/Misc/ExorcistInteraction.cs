@@ -21,6 +21,8 @@ public class ExorcistInteraction : NetworkBehaviour
     [SerializeField] private List<Item> items;
     [SerializeField] private List<IInteractable> interactables;
     [SerializeField] private List<ExorcistController> exorcists;
+
+    private Paper _currentReadPaper;
     //[SerializeField] private List<Door> doors;
     //[SerializeField] private List<FenceGate> gates;
 
@@ -402,6 +404,13 @@ public class ExorcistInteraction : NetworkBehaviour
 
         if (ctx.started && interactables.Count > 0)
         {
+            if (_currentReadPaper != null)
+            {
+                _currentReadPaper.TogglePaper();
+                _currentReadPaper = null;
+                return;
+            }
+
             IInteractable interactable = interactables[^1];
             if (interactable != null)
             {

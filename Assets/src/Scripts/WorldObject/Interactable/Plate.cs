@@ -102,7 +102,7 @@ public class Plate : NetworkBehaviour, IInteractable
         if (!IsFilled) return;
         ulong itemNetObjId = _heldItemNetObjId.Value;
         _heldItemNetObjId.Value = ulong.MaxValue;
-        //DetachItemClientRpc(itemNetObjId);
+
         Debug.Log("[plate] is filled");
         if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(itemNetObjId, out NetworkObject itemNetObj)) return;
 
@@ -111,5 +111,9 @@ public class Plate : NetworkBehaviour, IInteractable
         Item item = itemNetObj.GetComponent<Item>();
         item.SyncPhysics(false);
         item.SetIsOnPlateServerRpc(false);
+
+        Debug.Log("[Plate] sending on plate disturb");
+        FindFirstObjectByType<RitualManager>().OnPlateDisturbed();
     }
+
 }

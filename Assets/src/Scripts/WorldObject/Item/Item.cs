@@ -7,6 +7,8 @@ public class Item : NetworkBehaviour
     private NetworkVariable<bool> isHeld = new NetworkVariable<bool>();
     private NetworkVariable<bool> isOnPlate = new NetworkVariable<bool>();
 
+    [SerializeField] public string ItemName;
+
     Rigidbody _rb;
     BoxCollider _collider;
 
