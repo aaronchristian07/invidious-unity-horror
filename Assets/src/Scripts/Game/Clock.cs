@@ -49,7 +49,7 @@ public class Clock : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        _clockMultiplier = 30f;
+        _clockMultiplier = 30f * 40;
         lastMinuteSlider.maxValue = 1f;
         phaseManager = FindFirstObjectByType<PhaseManager>();
     }

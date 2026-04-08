@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class Plate : NetworkBehaviour, IInteractable
 {
-    private NetworkVariable<ulong> _heldItemNetObjId = new NetworkVariable<ulong>(ulong.MaxValue);
+    [SerializeField] private NetworkVariable<ulong> _heldItemNetObjId = new NetworkVariable<ulong>(ulong.MaxValue);
 
     public bool IsFilled => _heldItemNetObjId.Value != ulong.MaxValue;
 

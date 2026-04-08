@@ -5,6 +5,7 @@ using static PhaseManager;
 public class KuntiSkills : GhostSkills
 {
     [SerializeField] private bool _wasFlying;
+    private KuntiAnimator _kuntiAnimator;
 
     protected override void Awake()
     {
@@ -20,6 +21,8 @@ public class KuntiSkills : GhostSkills
         }
 
         _wasFlying = false;
+
+        _kuntiAnimator = GetComponent<KuntiAnimator>();
     }
 
     protected override void InitializePlayerLink()
@@ -31,6 +34,11 @@ public class KuntiSkills : GhostSkills
     {
         base.Update();
         HandleFlying();
+    }
+
+    protected override void TriggerAttackAnimation()
+    {
+        _kuntiAnimator.PlayAttackAnimation();
     }
 
     public override void UseSpecial(InputAction.CallbackContext ctx)

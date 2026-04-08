@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Unity.Entities;
@@ -25,7 +26,7 @@ public class GhostAIController : NetworkBehaviour
     private GameObject _currentTargetObject;
     private int _maxExplored = 5;
     
-    public float stuckCheckInterval = 3f;
+    public float stuckCheckInterval = 5f;
     public float minimumStuckDistance = 0.5f;
     
     [SerializeField] float distanceBetweenPlayer;
@@ -33,7 +34,7 @@ public class GhostAIController : NetworkBehaviour
     
     private EntityManager entityManager;
     private Entity _entity;
-    private GhostSkillCooldownComponent _cd;
+    private AIGhostSkillCooldownComponent _cd;
 
     [SerializeField] private AudioClip teleportSound, screamSound, attackSound;
     private AudioSource _audioSource;
@@ -138,20 +139,21 @@ public class GhostAIController : NetworkBehaviour
             _entity = entityManager.CreateEntity(
                 typeof(LocalTransform),
                 typeof(UniversalMisc),
-                typeof(GhostSkillCooldownComponent),
+                typeof(AIGhostSkillCooldownComponent),
                 typeof(RendererManagerReference)
             );
             entityManager.SetComponentData(_entity, new UniversalMisc
             {
                 IsMoving = false,
             });
-            entityManager.SetComponentData(_entity, new GhostSkillCooldownComponent
+            entityManager.SetComponentData(_entity, new AIGhostSkillCooldownComponent
             {
                 ScreamMax = 15f,
                 AppearMax = 20f,
                 TeleportMax = 20f,
                 AttackMax = 30f,
                 SpecialMax = 35f,
+                DisturbMax = 20f,
                 VisibilityDurationLeft = 0f,
                 IsCurrentlyVisible = false,
             });
@@ -177,7 +179,7 @@ public class GhostAIController : NetworkBehaviour
     {
         if (_entity == Entity.Null || !entityManager.Exists(_entity)) return;
 
-        _cd = entityManager.GetComponentData<GhostSkillCooldownComponent>(_entity);
+        _cd = entityManager.GetComponentData<AIGhostSkillCooldownComponent>(_entity);
     }
 
     private void DisableWallCollision()
@@ -217,29 +219,29 @@ public class GhostAIController : NetworkBehaviour
                 _agent.destination = _currentTarget.position;
                 Debug.Log($"[GhostAI] heading to: {_currentTargetObject.name}");
 
-                while (_currentTarget != null &&
-                  (_agent.pathPending || _agent.remainingDistance > _agent.stoppingDistance))
+                //while (_currentTarget != null &&
+                //  (_agent.pathPending || _agent.remainingDistance > _agent.stoppingDistance))
+                //{
+                //    Debug.Log("[ghostAI} begin second loop");
+                //    yield return new WaitForSeconds(0.5f);
+
+                Debug.Log("[ghostAI} find second best target");
+                FindBestTarget();
+
+                if (_currentTargetObject != startedTarget &&
+                    (int)_currentTargetType > (int)startedTargetType)
                 {
-                    Debug.Log("[ghostAI} begin second loop");
-                    yield return new WaitForSeconds(0.5f);
-
-                    Debug.Log("[ghostAI} find second best target");
-                    FindBestTarget();
-
-                    if (_currentTargetObject != startedTarget &&
-                        (int)_currentTargetType > (int)startedTargetType)
-                    {
-                        Debug.Log($"[GhostAI] Target Swapped! Now pursuing: {_currentTargetObject.name}");
-                        break;
-                    }
-                    else
-                    {
-                        Debug.Log("[ghostAI} nvm dont swap");
-                    }
-
-                        Debug.Log("[ghostAI} pursue");
-                    if (_currentTarget != null) _agent.destination = _currentTarget.position;
+                    Debug.Log($"[GhostAI] Target Swapped! Now pursuing: {_currentTargetObject.name}");
+                    break;
                 }
+                else
+                {
+                    Debug.Log("[ghostAI} nvm dont swap");
+                }
+
+                Debug.Log("[ghostAI} pursue");
+                if (_currentTarget != null) _agent.destination = _currentTarget.position;
+                //}
 
                 
                 Debug.Log("[ghostAI} check if still walking to dst");
@@ -281,18 +283,24 @@ public class GhostAIController : NetworkBehaviour
     private void FindBestTarget()
     {
         Debug.Log("[GhostAI] finding best target " + ritualManager.RitualActive);
-        
-        if (ritualManager.RitualActive)
+
+        ReadData();
+        if (ritualManager.RitualActive && _cd.CanDisturb)
         {
+            Debug.Log("[ghostAI] i know ritual is active");
             //_currentTargetObject = FindClosestUnvisitedWithTag("Ritual");
             _currentTargetObject = FindClosestFilledPlate();
             if (_currentTargetObject != null)
             {
-                _currentTarget = _currentTargetObject.transform;
                 Debug.Log("[GhostAI] set dst to ritual");
+                _currentTarget = _currentTargetObject.transform;
                 //_currentTargetTag = "Ritual";
                 _currentTargetType = Target.Ritual;
                 return;
+            }
+            else
+            {
+                Debug.LogWarning("[ghostAI] target plate null");
             }
         }
 
@@ -375,11 +383,18 @@ public class GhostAIController : NetworkBehaviour
 
         foreach (GameObject t in targets)
         {
+            Debug.Log($"[ghostAI] found plate {t}");
             if (t.TryGetComponent(out Plate plate))
             {
                 if (!plate.IsFilled)
-                Debug.Log($"[GhostAI] '{t}' is empty. continuing");
-                continue;
+                {
+                    Debug.Log($"[GhostAI] '{t}' is empty. continuing");
+                    continue;
+                }
+                else
+                {
+                    Debug.Log($"[GhostAI] {t} is filled");
+                }
             }
 
             float dist = Vector3.Distance(transform.position, t.transform.position);
@@ -390,6 +405,7 @@ public class GhostAIController : NetworkBehaviour
                 closest = t;
                 Debug.Log("[GhostAI] found new closest: " + closest);
             }
+            else Debug.Log("[GhostAI] plate not close enough");
         }
         return closest;
     }
@@ -402,7 +418,7 @@ public class GhostAIController : NetworkBehaviour
         {
             if (CurrentPhase() == GamePhase.Hunting)
             {
-                if (Random.value < _recallChance)
+                if (UnityEngine.Random.value < _recallChance)
                 {
                     Debug.Log("[ghostAI] roam to learned");
                     RoamToLearnedPosition();
@@ -411,14 +427,13 @@ public class GhostAIController : NetworkBehaviour
             else
             {
                 Debug.Log("[GhostAI] roam randomly finding random dir");
-                Vector3 randomDirection = Random.insideUnitSphere * roamRadius + transform.position;
+                Vector3 randomDirection = UnityEngine.Random.insideUnitSphere * roamRadius + transform.position;
                 if (NavMesh.SamplePosition(randomDirection, out NavMeshHit hit, roamRadius, 1))
                 {
                     Debug.Log("[GhostAI] set random dst");
                     _agent.destination = hit.position;
                 }
             }
-
         }
     }
 
@@ -437,8 +452,7 @@ public class GhostAIController : NetworkBehaviour
                         yield return new WaitForSeconds(1f);
                         if (_currentTargetObject == null)
                         {
-                            yield return null;
-                            break;
+                            yield break;
                         }
                         distanceBetweenRitual = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
@@ -449,8 +463,7 @@ public class GhostAIController : NetworkBehaviour
 
                     if (_currentTargetObject == null)
                     {
-                        yield return null;
-                        break;
+                        yield break;
                     }
 
                     if (_currentTargetObject.TryGetComponent(out Plate plate))
@@ -465,6 +478,10 @@ public class GhostAIController : NetworkBehaviour
 
                         Debug.Log("[GhostAI] try disturb plate");
                         plate.DisturbItem();
+
+                        ReadData();
+                        _cd.DisturbTimer = _cd.DisturbMax;
+                        entityManager.SetComponentData(_entity, _cd);
                     }
                     break;
 
@@ -509,11 +526,10 @@ public class GhostAIController : NetworkBehaviour
                     //float distanceBetweenInteractable;
                     do
                     {
-                        yield return new WaitForSeconds(1f);
+                        yield return new WaitForSeconds(0.5f);
                         if (_currentTargetObject == null)
                         {
-                            yield return null;
-                            break;
+                            yield break;
                         }
                         distanceBetweenInteractable = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
                         _currentTarget = _currentTargetObject.transform;
@@ -524,8 +540,7 @@ public class GhostAIController : NetworkBehaviour
 
                     if (_currentTargetObject == null)
                     {
-                        yield return null;
-                        break;
+                        yield break;
                     }
 
                     if (_currentTargetObject.TryGetComponent(out Lamp lamp))
@@ -535,7 +550,6 @@ public class GhostAIController : NetworkBehaviour
                         {
                             Debug.Log("[GhostAI] lamp is off, abandoning");
                             AbandonTarget();
-                            yield return null;
                         }
 
                         Debug.Log("[GhostAI] try disable lamp");
@@ -546,8 +560,6 @@ public class GhostAIController : NetworkBehaviour
                     {
                         Debug.Log("[GhostAI] toggle gate component");
                         gate.ToggleGateServerRpc();
-
-                        //yield return new WaitForSeconds(interactionWaitTime);
                     }
 
                     break;
@@ -567,10 +579,11 @@ public class GhostAIController : NetworkBehaviour
             //if (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance)
             //{
                 float distMoved = Vector3.Distance(transform.position, startPos);
-                Debug.Log($"[GhostAI] moved {distMoved} from last posiiton");
+                //Debug.Log($"[GhostAI] moved {distMoved} from last posiiton");
                 if (distMoved < minimumStuckDistance)
                 {
                     Debug.LogWarning($"[GhostAI] stuck. abandoning: {_currentTargetObject}");
+                    TeleportServerRpc();
                     AbandonTarget();
                     _agent.ResetPath();
                 }
@@ -596,7 +609,7 @@ public class GhostAIController : NetworkBehaviour
         {
             yield return new WaitForSeconds(5f);
 
-            int chance = Random.Range(1, 101);
+            int chance = UnityEngine.Random.Range(1, 101);
             if (_currentTarget == null &&
                 chance <= teleportChance &&
                 //(_currentTargetTag == "" || _currentTargetTag == "Interactable"))
@@ -642,14 +655,7 @@ public class GhostAIController : NetworkBehaviour
 
         Debug.Log("[GhostAI] teleporting to: " + teleportTarget);
         _agent.Warp(teleportTarget);
-        //TeleportClientRpc(teleportTarget);
     }
-
-    //[ClientRpc]
-    //private void TeleportClientRpc(Vector3 target)
-    //{
-    //    Debug.Log("[GhostAI] Client moved to: " + target);
-    //}
 
     private void AttackMode(bool value)
     {
@@ -669,14 +675,21 @@ public class GhostAIController : NetworkBehaviour
     private void HandleAttack()
     {
         ReadData();
-
-        distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
-
-        if (_cd.CanAttack && distanceBetweenPlayer <= attackRadius && _currentTargetType == Target.Player)
-            TriggerAttack();
-        else
+        try
         {
-            Debug.Log($"[GhostAI] failed to trigger attack {_cd.CanAttack} {distanceBetweenPlayer} {_currentTargetType}");
+            distanceBetweenPlayer = Vector3.Distance(transform.position, _currentTargetObject.transform.position);
+
+            if (_cd.CanAttack && distanceBetweenPlayer <= attackRadius && _currentTargetType == Target.Player)
+                TriggerAttack();
+            else
+            {
+                Debug.Log($"[GhostAI] failed to trigger attack {_cd.CanAttack} {distanceBetweenPlayer} {_currentTargetType}");
+            }
+        }
+        catch (NullReferenceException e)
+        {
+            Debug.LogWarning("[ghostAI] null target when attack: " + e);
+            return;
         }
     }
 
@@ -706,7 +719,7 @@ public class GhostAIController : NetworkBehaviour
         {
             if (_cd.CanScream && _cd.CanAppear)
             {
-                if (Random.value > 0.5f) TriggerScream();
+                if (UnityEngine.Random.value > 0.5f) TriggerScream();
                 else TriggerAppear();
             }
             else if (_cd.CanScream) TriggerScream();
@@ -805,7 +818,7 @@ public class GhostAIController : NetworkBehaviour
         
         Vector3 chosen;
 
-        chosen = _exorcistMemory[Random.Range(0, _exorcistMemory.Count)];
+        chosen = _exorcistMemory[UnityEngine.Random.Range(0, _exorcistMemory.Count)];
 
         Debug.Log($"[GhostAI] Recalling exorcist position: {chosen}");
         return chosen;

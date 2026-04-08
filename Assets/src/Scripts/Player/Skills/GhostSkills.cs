@@ -1,5 +1,6 @@
 using Unity.Entities;
 using Unity.Netcode;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using static PhaseManager;
@@ -147,6 +148,8 @@ public abstract class GhostSkills : NetworkBehaviour
 
             ghostAudio.PlayAttack();
 
+            TriggerAttackAnimation();
+
             _attackMode = false;
 
             _cd.AttackTimer = _cd.AttackMax;
@@ -157,6 +160,8 @@ public abstract class GhostSkills : NetworkBehaviour
             Debug.Log("failed to attack. attack mode: " + _attackMode);
         }
     }
+
+    protected abstract void TriggerAttackAnimation();
 
     public abstract void UseSpecial(InputAction.CallbackContext ctx);
 

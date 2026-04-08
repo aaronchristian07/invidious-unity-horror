@@ -133,4 +133,23 @@ public class GlobalPlayerData : MonoBehaviour
         Instance.TotalSingleMatches++;
         SaveGameData();
     }
+
+    public void AddSingleMatch()
+    {
+        Instance.TotalSingleMatches++;
+        SaveGameData();
+    }
+
+    public void AddMultiWin()
+    {
+        Instance.TotalMultiWins++;
+        Instance.TotalMultiMatches++;
+        SaveGameData();
+    }
+
+    public void AddMultiMatch()
+    {
+        Instance.TotalMultiMatches++;
+        SaveGameData();
+    }
 }

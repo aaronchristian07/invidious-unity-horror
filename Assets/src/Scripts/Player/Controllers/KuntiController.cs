@@ -23,7 +23,7 @@ public class KuntiController : Controller, IGhostController, IFlier
     private bool _startedFlying, _isInWater;
     private int _waterVolumeCount;
 
-    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(false);
+    NetworkVariable<bool> _isVisible = new NetworkVariable<bool>(true);
 
 
     protected override void Awake()

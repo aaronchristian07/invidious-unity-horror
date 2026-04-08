@@ -5,6 +5,7 @@ using static PhaseManager;
 public class WeweSkills : GhostSkills
 {
     private PickupExorcistHandler _pickupHandler;
+    private WeweAnimator _weweAnimator;
 
     protected override void Awake()
     {
@@ -26,7 +27,12 @@ public class WeweSkills : GhostSkills
     {
         _entity = ghostController.PlayerEntity;
     }
-    
+
+    protected override void TriggerAttackAnimation()
+    {
+        _weweAnimator.PlayAttackAnimation();
+    }
+
     public override void UseSpecial(InputAction.CallbackContext ctx)
     {
         if (ghostController is WeweController weweController)

@@ -25,4 +25,6 @@ public class WeweAnimator : AnimatorManager
             animator.SetBool("isHolding", weweDto.isHolding);
         }
     }
+
+    public void PlayAttackAnimation() => animator.SetTrigger("triggerAttack");
 }

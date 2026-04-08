@@ -5,6 +5,7 @@ using static PhaseManager;
 public class TuyulSkills : GhostSkills
 {
     private TuyulSteal _tuyulSteal;
+    private TuyulAnimator _tuyulAnimator;
 
     protected override void Awake()
     {
@@ -24,7 +25,11 @@ public class TuyulSkills : GhostSkills
     {
         _entity = ghostController.PlayerEntity;
     }
-    
+    protected override void TriggerAttackAnimation()
+    {
+        _tuyulAnimator.PlayAttackAnimation();
+    }
+
     public override void UseSpecial(InputAction.CallbackContext ctx)
     {
         if (ghostController is TuyulController tuyulController)

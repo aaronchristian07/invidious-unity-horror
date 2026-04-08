@@ -25,4 +25,5 @@ public class TuyulAnimator : AnimatorManager
             animator.SetBool("isHolding", tuyulDto.isHolding);
         }
     }
+    public void PlayAttackAnimation() => animator.SetTrigger("triggerAttack");
 }

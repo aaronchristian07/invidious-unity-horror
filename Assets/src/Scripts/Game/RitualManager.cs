@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -191,6 +190,17 @@ public class RitualManager : NetworkBehaviour
         Debug.Log("[RitualManager] game ended. exorcists win: " + exorcistsWin);
         endGamePopup.SetActive(true);
         BroadcastRitualResultClientRpc(true);
+
+        if (StartGame.IsSingleplayer)
+        {
+            GlobalPlayerData.Instance.AddSingleMatch();
+            GlobalPlayerData.Instance.AddExp(1 / GlobalPlayerData.Instance.Level);
+        }
+        else
+        {
+            GlobalPlayerData.Instance.AddMultiMatch();
+            GlobalPlayerData.Instance.AddExp(1 / GlobalPlayerData.Instance.Level);
+        }
     }
 
     [ClientRpc]

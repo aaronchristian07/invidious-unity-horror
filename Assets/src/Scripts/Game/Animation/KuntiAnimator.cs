@@ -25,4 +25,6 @@ public class KuntiAnimator : AnimatorManager
             animator.SetBool("isFlying", kuntiDto.isFlying);
         }
     }
+
+    public void PlayAttackAnimation() => animator.SetTrigger("triggerAttack");
 }
