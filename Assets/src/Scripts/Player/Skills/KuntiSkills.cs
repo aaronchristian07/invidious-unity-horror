@@ -4,7 +4,7 @@ using static PhaseManager;
 
 public class KuntiSkills : GhostSkills
 {
-    [SerializeField] private bool _wasFlying, _isFlying;
+    [SerializeField] private bool _wasFlying;
 
     protected override void Awake()
     {
@@ -53,7 +53,6 @@ public class KuntiSkills : GhostSkills
                 {
                     Debug.Log("Was not flying");
                     kuntiController.SetStartedFlying(true);
-                    _isFlying = true;
 
                     float targetHeight = transform.position.y + kuntiController.FlyHeight;
                     kuntiController.SetTargetHeight(targetHeight);
@@ -65,7 +64,6 @@ public class KuntiSkills : GhostSkills
                     Debug.Log("Was Flying");
                     kuntiController.SetFlying(false);
                     kuntiController.SetInputY(0);
-                    _isFlying = false;
                 }
             }
             else

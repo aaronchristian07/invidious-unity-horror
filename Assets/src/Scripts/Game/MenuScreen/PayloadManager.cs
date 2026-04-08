@@ -4,6 +4,8 @@ using System.Text;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using static GenderPanel;
+using static GhostPanel;
 
 [Serializable]
 public class PlayerPreferences
@@ -52,22 +54,40 @@ public class PayloadManager : MonoBehaviour
         }
     }
 
+    public void PrepareHost()
+    {
+        if (NetworkManager.Singleton != null)
+        {
+            NetworkManager.Singleton.ConnectionApprovalCallback = ApprovalCheck;
+        }
+    }
+
     private void ReadData()
     {
-        if (genderLabel != null)
-        {
-            Debug.Log("gender is " +  genderLabel.text);
-            gender = SentenceCase(genderLabel.text);
-        }
-        else
-        {
-            gender = SentenceCase(defaultGender);
-            Debug.Log("cant find text. set to " +  gender);
-        }
+        //if (genderLabel != null)
+        //{
+        //    Debug.Log("gender is " +  genderLabel.text);
+        //    gender = SentenceCase(genderLabel.text);
+        //}
+        //else
+        //{
+        //    gender = SentenceCase(defaultGender);
+        //    Debug.Log("cant find text. set to " +  gender);
+        //}
 
-        ghost = SentenceCase((ghostLabel != null) ? ghostLabel.text : defaultGhost);
+        //ghost = SentenceCase((ghostLabel != null) ? ghostLabel.text : defaultGhost);
 
-        Debug.Log($"[PAYLOAD] UI Label said: '{ghostLabel.text}' | Processed into: '{ghost}'");
+        //Debug.Log($"[PAYLOAD] UI Label said: '{ghostLabel.text}' | Processed into: '{ghost}'");
+
+        int genderIndex = GlobalPlayerData.Instance.Gender;
+        Gender genderEnum = (Gender)genderIndex;
+        gender = SentenceCase(genderEnum.ToString());
+
+        int ghostIndex = GlobalPlayerData.Instance.GhostPreference;
+        GhostType ghostEnum = (GhostType)ghostIndex;
+        ghost = SentenceCase(ghostEnum.ToString());
+
+        Debug.Log($"[Payload] gender: {gender} / ghost: {ghost}");
     }
 
     public void SetupConnectionPayload()
@@ -91,9 +111,13 @@ public class PayloadManager : MonoBehaviour
         NetworkManager.ConnectionApprovalResponse response
     )
     {
-        Debug.Log("approving");
+        Debug.Log("[payload] clearing dictionaries");
+        PlayerGenderChoices.Clear();
+        PlayerGhostChoices.Clear();
+
+        Debug.Log("[payload] approving");
         string json = Encoding.ASCII.GetString(request.Payload);
-        Debug.Log("json: " + json);
+        Debug.Log("[payload] json: " + json);
         PlayerPreferences preferences = JsonUtility.FromJson<PlayerPreferences>(json);
 
         PlayerGenderChoices[request.ClientNetworkId] = preferences.gender;

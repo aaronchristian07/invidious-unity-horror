@@ -69,6 +69,7 @@ public class RelayManager : MonoBehaviour
             NetworkManager.Singleton.IsListening)
         {
             NetworkManager.Singleton.Shutdown();
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = null;
             Debug.Log("[RelayManager] Shutdown on editor stop");
         }
     }

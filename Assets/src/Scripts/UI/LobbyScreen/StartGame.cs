@@ -65,7 +65,10 @@ public class StartGame : MonoBehaviour
 
         _isLoading = true;
         IsSingleplayer = true;
-        
+
+        Debug.Log("[StartGame] sending setup connection payload");
+
+        PayloadManager.Instance.PrepareHost();
         PayloadManager.Instance.SetupConnectionPayload();
         await RelayManager.Instance.CreateRelay();
         //await Task.Delay(3000);

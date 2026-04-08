@@ -38,6 +38,8 @@ public class LobbyManager : MonoBehaviour
 
     public async void Start()
     {
+        if (UnityServices.State == ServicesInitializationState.Initialized) return;
+
         userID = Random.Range(1, 10000).ToString();
 
         InitializationOptions options = new InitializationOptions().SetProfile(userID);
@@ -214,6 +216,7 @@ public class LobbyManager : MonoBehaviour
                 }
             };
             lobby = await LobbyService.Instance.CreateLobbyAsync(roomName, maxPlayers, options);
+            PayloadManager.Instance.PrepareHost();
             PayloadManager.Instance.SetupConnectionPayload();
             //NetworkManager.Singleton.StartHost();
 
@@ -284,6 +287,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyToJoinCode, options);
+            PayloadManager.Instance.PrepareHost();
             PayloadManager.Instance.SetupConnectionPayload();
             //NetworkManager.Singleton.StartClient();
             success = true;
@@ -315,6 +319,7 @@ public class LobbyManager : MonoBehaviour
             };
 
             lobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyToJoinId, options);
+            PayloadManager.Instance.PrepareHost();
             PayloadManager.Instance.SetupConnectionPayload();
             //NetworkManager.Singleton.StartClient();
             success = true;
@@ -379,7 +384,10 @@ public class LobbyManager : MonoBehaviour
     private void ShutDown()
     {
         if (NetworkManager.Singleton != null)
+        {
             NetworkManager.Singleton.Shutdown();
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = null;
+        }
 
         lobby = null;
         _isInteracting = false;
@@ -413,6 +421,7 @@ public class LobbyManager : MonoBehaviour
             }
 
             NetworkManager.Singleton.Shutdown();
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = null;
             OnLocalPlayerLeft();
         }
         catch (LobbyServiceException e)

@@ -42,6 +42,7 @@ public class MainMenu : MonoBehaviour
             NetworkManager.Singleton.IsListening)
         {
             NetworkManager.Singleton.Shutdown();
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = null;
         }
     }
 

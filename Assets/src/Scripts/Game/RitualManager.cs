@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
@@ -195,8 +197,26 @@ public class RitualManager : NetworkBehaviour
     private void BroadcastRitualResultClientRpc(bool result)
     {
         if (result)
-            resultLabel.text = "Success";
+            resultLabel.text = SuccessText();
         else
-            resultLabel.text = "Failed";
+            resultLabel.text = FailedText();
+    }
+
+    private string SuccessText()
+    {
+        var sb = new StringBuilder();
+        //sb.Append("<color=green>Success</green>");
+        sb.Append("<color=green>Success");
+
+        return sb.ToString();
+    }
+
+    private string FailedText()
+    {
+        var sb = new StringBuilder();
+        //sb.Append("<color=red>Failed</red>");
+        sb.Append("<color=red>Failed");
+
+        return sb.ToString();
     }
 }
