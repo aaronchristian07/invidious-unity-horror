@@ -10,4 +10,3 @@ public struct Inventory : INetworkSerializeByMemcpy
     public bool Occupied1;
     public bool Occupied2;
 }
-

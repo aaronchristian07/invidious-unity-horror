@@ -4,34 +4,32 @@ using UnityEngine;
 public class ItemPanel : MonoBehaviour
 {
     private int itemNumber;
-    private ExorcistItem selectedItem;
+    private SpecialTool selectedItem;
     public bool oujiaActivity;
     [SerializeField] TextMeshProUGUI SelectedItemLabel, OujiaActivityButtonLabel;
+    [SerializeField] LobbyUIHandler lobbyUIHandler;
 
-    public enum ExorcistItem
+    public enum SpecialTool
     {
+        None,
         Spiritbox,
         Notebook
-    }
-
-    private void Start()
-    {
-        SetItemNumber(0);
-        oujiaActivity = false;
     }
 
     public void SetItemNumber(int value)
     {
         itemNumber = value;
-        selectedItem = (ExorcistItem)itemNumber;
+        selectedItem = (SpecialTool)itemNumber;
         SelectedItemLabel.text = selectedItem.ToString();
+
+        if (lobbyUIHandler != null)
+            lobbyUIHandler.OnSpecialToolChanged(value);
+        else
+            Debug.LogError("Item Panel has not received serialized Lobby UI Handler!");
     }
 
-    public ExorcistItem GetItemType()
-    {
-        return selectedItem;
-    }
-
+    public SpecialTool GetItemType() => selectedItem;
+    
     public void ToggleOujiaActivity()
     {
         if (oujiaActivity)
